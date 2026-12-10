@@ -5,6 +5,7 @@ export const repositories = Object.freeze({
   bonsai: 'jiggy/bonsai',
   flow: 'jiggy/flow',
   jig: 'jiggy/jig',
+  sley: 'jiggy/sley',
 })
 
 export function safePath(path, { repositoryLink = false } = {}) {
@@ -22,28 +23,15 @@ export async function readJSON(path) {
 
 export async function readConfig(root) {
   const config = await readJSON(join(root, 'sources.json'))
-  if (config?.version !== 1 || !config.skills || typeof config.skills !== 'object' ||
+  if (config?.version !== 2 || !config.skills || typeof config.skills !== 'object' ||
       Array.isArray(config.skills) || !Object.keys(config.skills).length)
-    throw new Error('Expected a version 1 source registry')
+    throw new Error('Expected a version 2 source registry')
   for (const [name, source] of Object.entries(config.skills)) {
-    if (!Object.hasOwn(repositories, name) || source.repository !== repositories[name] || source.ref !== 'main')
+    if (!source || !Object.hasOwn(repositories, name) || source.repository !== repositories[name] || source.ref !== 'main')
       throw new Error(`Unapproved source repository or branch: ${name}`)
-    if (typeof source.docsPrefix !== 'string' ||
-        (source.docsPrefix !== '' && (!source.docsPrefix.endsWith('/') ||
-          !safePath(source.docsPrefix.slice(0, -1)))))
-      throw new Error(`Invalid documentation prefix for ${name}`)
-    if (source.siteURL !== null && !/^https:\/\/(?:flow\.)?jig\.md$/.test(source.siteURL))
-      throw new Error(`Invalid documentation site for ${name}`)
-    if (!Array.isArray(source.references) || !source.references.length ||
-        !Array.isArray(source.notices) || !source.notices.length)
-      throw new Error(`Expected references and notices for ${name}`)
-    const paths = [...source.references, ...source.notices]
-    if (new Set(paths).size !== paths.length || paths.some(path => !safePath(path)) ||
-        source.references.some(path => !path.startsWith(source.docsPrefix) || !/\.(?:md|json|ts|feature)$/.test(path)))
-      throw new Error(`Invalid or repeated public sources for ${name}`)
-    const destinations = [...source.references.map(path => path.slice(source.docsPrefix.length)), ...source.notices]
-    if (new Set(destinations).size !== destinations.length || destinations.some(path => !safePath(path)))
-      throw new Error(`Colliding or invalid reference destinations for ${name}`)
+    if (!source || source.path !== `skills/${name}` ||
+        Object.keys(source).sort().join(',') !== 'path,ref,repository')
+      throw new Error(`Invalid public skill directory for ${name}`)
   }
   return config
 }

@@ -3,15 +3,19 @@
   "sources": {
     "bonsai": {
       "repository": "jiggy/bonsai",
-      "revision": "32d419854dd804c4b2b362c9c4dce604c17b000e"
+      "revision": "021427f16a78ccfbc5e411d0817a494e4ea7c35e"
     },
     "flow": {
       "repository": "jiggy/flow",
-      "revision": "f59cffee241abb6ed8df5a527219f357ed0570b0"
+      "revision": "afc7337aff4a53a861e1a95284ec8d4db0d778f9"
     },
     "jig": {
       "repository": "jiggy/jig",
-      "revision": "0dd87b74f37c22d19bb10b5aa2ac38372b04813a"
+      "revision": "5800eb702c82d8c8982172e084c59a0942146f36"
+    },
+    "sley": {
+      "repository": "jiggy/sley",
+      "revision": "6fdc33f8148756673f43624b20ff3754e194cc1b"
     }
   }
 }
