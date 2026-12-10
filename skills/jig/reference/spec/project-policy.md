@@ -50,27 +50,49 @@ Project capture repeats the check beneath its held root descriptor and rechecks 
 This requirement does not authorize execution or change an approved Run.
 The current prerelease policy requires the exact tested version and makes no broader compatibility promise.
 
-`jig init <directory>` creates an ordinary editable greeting package under
-`flows/hello`, a short project README, and the project skeleton below. Its
-package-local manifest names the exact `@jigging/flow` revision tested with the
-Jig build, rather than a moving registry tag. It uses
-the same explicit missing-lock resolution permission and review as any other
-package; initialization performs no installation, network requests, approval,
-or execution. A destination must not exist. Initialization never replaces files.
+`jig init` creates an ordinary editable greeting package under
+`flows/hello`, a Bun test in `tests/greeting.test.ts`, a short project README,
+and the project skeleton below. The README and test use an inline JSON string.
+Its package-local manifest names the exact `@jigging/flow` revision tested with the Jig build. It uses the same
+explicit missing-lock resolution permission and review as any other package.
+Initialization writes source files without installing dependencies, using the
+network, approving changes, or executing a Flow.
+
+With no destination or with `.`, it initializes the current directory.
+In-place initialization refuses occupied scaffold paths and existing Jig approval state.
+A named destination must be new.
 
 Normal initialization writes a private root `package.json` with its build’s exact Jig version in `engines.jig`.
 This metadata records the required host without installing it.
 Bare initialization retains the smaller skeleton below unless Agent selection already requires a manifest.
 
-`jig init --bare <directory>` creates only:
+`jig init [directory] --starter kitchen-shifts` creates a workflow that spreads a weekend's shifts among available cooks and marks open shifts.
+Its JSON fixtures live under `tests/fixtures` and its tests run through installed Jig.
+The starter is an alternative to `--bare` and `--agent`. It has the same source-only initialization and
+explicit review requirements as the default project.
+
+`jig init --bare [directory]` creates the project definition and guidance without an example Flow.
 
 ```text
 project/
+├── .agents/skills/jig/
 ├── .gitignore       contains `.jig/`
+├── AGENTS.md
+├── README.md
 ├── jig.ts
-├── flows/
-└── bindings/
+├── skills-lock.json
+├── flows/AGENTS.md
+└── bindings/AGENTS.md
 ```
+
+Each scaffold includes the Jig authoring skill and its references.
+The published npm package also supplies the FLOW skill under `.agents/skills/flow/`.
+Initialization copies its bundled skills offline and records their sources in `skills-lock.json`.
+When the FLOW skill is missing, initialization succeeds and prints a warning with the [installation command](../for-agents.md#install-authoring-skills) on stderr.
+
+The root `AGENTS.md` establishes the DOX hierarchy and points to the bundled guidance or FLOW installation.
+The nearest `AGENTS.md` owns local work guidance. Each generated Flow has its own.
+The root directs cross-Flow edits to read-only inspection and checks for changed and preserved routes.
 
 The generated `jig.ts` makes its conventional membership explicit:
 
@@ -221,9 +243,9 @@ Project Command, HTTP Request and Finite ACP require a Binding's reviewed
 resource grants at the declared invocation slots. Packages requiring those
 resources are invoked through configured Bindings, not direct targets.
 
-[Run Checkpoint](https://jig.md/spec/run-checkpoint.md) supports root and child invocations without a writable attachment or output destination.
+[Run Checkpoint](run-checkpoint.md) supports root and child invocations without a writable attachment or output destination.
 Each invocation's accepted aggregate belongs to the original protected attempt and shares its bounded retention contract.
-[Child Checkpoint](https://jig.md/spec/child-checkpoint.md) lets an active caller retrieve its settled direct child's accepted work through a successful native result.
+[Child Checkpoint](child-checkpoint.md) lets an active caller retrieve its settled direct child's accepted work through a successful native result.
 File delivery independently owns publication and requires confirmed native fencing and cleanup.
 
 Jig qualifies `FLOW.ts` through installed Bun and `FLOW.md` through the
@@ -273,14 +295,24 @@ only then performs a frozen install. Unsupported transitive sources can
 therefore fail after permitted network activity, not become executable through
 the flag. Resolution and installation share the existing preparation limits.
 
-Preparation ignores ambient configuration: the worker and installer receive
-no ambient variables or env file, only fixed loader support, `/dev/null` as
-Bun configuration, the exact runtime selected by Jig, and an explicit npm
-registry. A package-local root `.npmrc` is rejected because Bun treats it as a
-separate configuration input.
-Only captured manifests, any supplied root `bun.lock`, and declared workspace
-patch files are staged for Bun; other authored files are materialized after
-installation. Foreign locks,
+Preparation uses fixed loader support, `/dev/null` as Bun configuration, the pinned runtime, and the explicit default npm registry.
+Jig ignores ambient installer variables and env files.
+Jig rejects package-local root `.npmrc` because Bun reads it as separate configuration.
+
+The operator can set `JIG_DEPENDENCY_HTTPS_PROXY` for fresh dependency preparation.
+It accepts an HTTP or HTTPS proxy endpoint with an optional port and URL credentials.
+Jig rejects paths other than `/`, query strings, fragments, and normalized URLs over 4,096 bytes.
+Jig passes the value through the contained worker's private input.
+Only the fixed installer's resolve and install commands receive that value as `HTTPS_PROXY`.
+
+The proxy setting grants no resolution permission and changes no admitted authority or package identity.
+Jig preserves TLS validation, lock integrity, script restrictions, and the default registry.
+The proxy URL stays out of the lock, retained preparation evidence, and diagnostics.
+Jig reports invalid configuration as `PACKAGE_BUN_PROXY_INVALID`.
+Unsetting the option restores direct access.
+
+Jig stages only captured manifests, any supplied root `bun.lock`, and declared workspace patch files for Bun.
+Jig materializes other authored files after installation. Foreign locks,
 preloads, and configuration therefore cannot influence resolution or install.
 Git, GitHub, tarball, file, undeclared workspace, custom-registry, and non-integrity entries
 in a supplied lock are rejected before the trusted installer starts a fetch.
@@ -443,6 +475,11 @@ regular-file records.
 
 ### Prepared execution and limits
 
+Review rejects a known missing relative runtime import outside a local Flow package
+with `PACKAGE_FLOW_IMPORT_OUTSIDE_CAPTURE`. The bounded check follows eager, explicit
+relative source imports from `FLOW.ts` and uses the captured execution files.
+Type-only imports and unexamined module resolution remain outside this check.
+
 The admitted target pins the separately retained prepared Package/0 while the
 portable lock continues to identify the reviewed source Package/0. Generated
 `bun.lock` bytes live only in the retained execution package, not visible
@@ -473,6 +510,10 @@ Each distinct captured package digest counts once.
 Reusing admitted dependencies consumes neither this count nor the aggregate prepared-output allowance.
 
 All new preparations share 256 MiB of aggregate prepared content and one 180-second cancellation deadline.
+File content counts once per new prepared capture, even when several npm Flow
+selectors use it. Each retained execution layout contributes its own bytes.
+Separate preparations each contribute their captured bytes.
+
 Each contained preparation retains the earlier 60-second hard deadline.
 Increasing the count does not restart deadlines or enlarge the aggregate byte allowance.
 One package accepts at most 4,096 source files and 16 MiB before installation.
@@ -563,9 +604,8 @@ A Flow selector must identify a direct Flow target, using empty settings and its
 own resolved routes. A Binding selector uses that Binding's own validated settings.
 Either may have further routes, within the fixed aggregate resource budget. Grant slots
 do not count as child routes. Either target may use the exact
-ordinary [Agent Run](agent-run.md) invocation, and a configured
-Binding may also use [Project Command](project-command.md) or
-[HTTP Request](http-request.md) or [Finite ACP](finite-acp.md).
+ordinary [Agent Run](agent-run.md) invocation. A configured Binding may also
+use the [native resource grants](grants.md).
 
 Slots cannot select the parent's own package, directly or through a Binding.
 The following reject the candidate:
@@ -596,7 +636,7 @@ need no additional declaration and cannot receive project defaults.
 Without a
 selected ordinary default, only qualified Run Checkpoint and Child Checkpoint requirements
 resolve implicitly to host support. Agent requirements resolve to ordinary
-Flows offering the exact contract. HTTP Request, Finite ACP, Project Command, and Project Evaluation require explicit grants.
+Flows offering the exact contract. Native resource slots require explicit grants.
 These resource contracts and both checkpoint contracts remain host-only evidence and authority interfaces. Claiming a
 descriptor grants no credentials, endpoint access, command execution or
 retention authority.
@@ -690,21 +730,21 @@ generation and cannot retarget an already admitted Run.
 
 ### Resource grants
 
-A Binding supplies inline `kind: 'http'`, `kind: 'command'` or `kind: 'acp'`
+A Binding supplies inline `http`, `command`, `evaluation`, `tool` or `acp` grant
 policies through its ordinary `slots` map. Optional `grants: discover('./grants')`
 membership enables `grant:<name>` reuse with one JSON policy per named file.
 These are proposals until explicit admission. [Grants](grants.md) defines the
 closed grammar, capture limits, recipient-scoped continuity and authority
-approval. Each grant requires its exact HTTP Request, Project Command or
-Finite ACP invocation contract.
+approval. Each grant requires the exact invocation contract for its kind.
+See [Grants](grants.md) for the supported contracts.
 
 An admitted slot pins its policy. The host enforces it outside Flow execution.
-For finite ACP, the grant selects the native client; the host holds private
-authentication and constrains dispatch and process lifetime, while an ordinary
-Agent Flow owns the dialogue and answer interpretation.
-Source edits do not revoke active admissions; a new approved
-generation changes new Runs, while cancellation settles existing work.
-HTTP, finite ACP and command calls share the existing exclusive effect capacity.
+For finite ACP, the grant selects the native client. The host holds private
+authentication and controls dispatch and process lifetime. The Agent Flow owns
+the dialogue and answer interpretation.
+
+New Runs use the new approved generation. Cancellation settles existing work.
+Native resource calls share the existing exclusive effect capacity.
 Root and child Bindings receive only their own grants. Grant slots do not
 introduce nested Flow routes or additional execution capacity.
 
@@ -759,6 +799,18 @@ Aliases alone do not create new snapshots or duplicate byte charges.
 Existing per-invocation input/output and aggregate
 execution limits still apply. Failed collection, cleanup or reference
 validation cannot manufacture a usable artifact.
+
+After result admission, a cleaned child artifact failure retains `EXECUTION_FAILED` and identifies the failed step in its message.
+Steps distinguish artifact selection, capture, output retirement, owner release and reference grants.
+Known reasons distinguish unsupported output material, output capacity, retained artifact capacity and artifact permission refusal.
+Unclassified exceptions report an unknown cause. Messages contain fixed host descriptions, without raw exceptions, file names or private paths.
+Message wording is diagnostic text, not a machine discriminator.
+
+Result schema refusals keep their existing result-admission diagnostics.
+Cancellation, deadline and fatal cleanup uncertainty keep precedence over artifact diagnostics.
+A failure grants no child artifacts and does not remove previously accepted checkpoints.
+Use [checkpoint inspection](execution-client.md) to inspect retained progress under the original ticket.
+An older generic failure cannot establish its underlying cause retrospectively.
 
 Cancellation and uncertainty
 retain their ordinary fencing and no-replay rules. Recovery fences interrupted
@@ -865,6 +917,7 @@ honest Binding/slot fallback. It does not label a provider's executable Flow
 as the client declaration. Failure preserves the previous complete admission.
 Failure to prepare dependencies includes `PACKAGE_BUN_PREPARATION_FAILED` and
 its project-relative `package.json` location.
+An invalid preparation proxy reports `PACKAGE_BUN_PROXY_INVALID` at the affected manifest.
 
 `PACKAGE_BUN_PROJECT_COUNT_LIMIT` reports the first rejected preparation count, the effective maximum, and the value's origin.
 That observed count is a lower bound, since review stops before preparing the over-limit package.
@@ -929,51 +982,38 @@ meaning without admitting it.
 
 ### Review client selection
 
-The CLI's explicit `jig review --agent codex|claude|pi` argument requires one
-supported value. Validate authored declarations normally, then change only
-`client` in every selected normalized ACP resource policy before qualification.
-Inline, named/shared and computed policies use the same construction boundary.
-The source closure remains unchanged. HTTP-backed Agents, Flow/package/provider
-routes and unselected policies are unaffected; no Agent is created.
+An ACP grant with omitted `client` requests the operator's native Agent.
+It may specify `maxTurns` and an exact `reasoningEffort`. A vendor model,
+`authProfile` or `retainSessions` requires an explicit client pin.
+An explicit selection takes precedence over the review default.
 
-This operand is part of retained candidate meaning wherever authenticity and
-reuse require it. Effective requests, qualification, execution recipes, lock,
-admission and inspection MUST agree on the selected client and complete policy.
-Review identifies source versus effective clients, argument origin and affected
-recipients before normal approval. The ordinary lock retains effective slot
-policies and optional top-level
-`agentOverride`, whose value is exactly `codex`, `claude` or `pi`. Its presence
-requires at least one selected ACP policy and every selected ACP policy must
-use that client. Inspection's approved snapshot includes this retained
-`agentOverride` beside the effective slots; human output explains its
-review-argument origin. Neither view guesses origin from current source
-differences. The operand is also bound into retained capture identity; replay
-or reuse cannot pair another argument with the captured proposal.
+After capturing and validating source, Jig links the candidate. If a bound
+ACP resource lacks a client, interactive review asks the operator for
+`codex` or `claude`. A previous approved choice may be suggested,
+but is not silently reused. Declining the prompt leaves approval unchanged.
+Noninteractive review and `--yes` must supply `--agent codex|claude`
+or receive `PROJECT_AGENT_SELECTION_REQUIRED` at the Binding slot.
 
-A same-client choice preserves every field and still qualifies. An actual
-cross-client change with an authored model pin or incompatible `retainSessions`
-refuses the entire request. Never clear, translate or infer model/retention
-policy, and preserve `maxTurns`. A pinned-model refusal states the operand's
-restriction, not an unproved claim about model compatibility or native setup.
-Refuse an inapplicable request when no ACP resources are selected. Global scope
-includes mixed source clients; there are no per-slot exceptions, force modes,
-automatic alternatives or partial semantic success.
+The choice binds only existing unpinned ACP grant routes. Optional recovery
+slots without a binding remain unbound and gain no authority. Explicitly
+pinned candidates and backups are preserved, including their models,
+authentication profiles, and retention settings. A review operand with no unpinned recipient may affirm existing identical
+client pins without changing them. Mismatched pins are not overridden.
 
-The operand does not grant execution, resolution networking, contract generation
-or new resource authority. Existing approval, `--yes` restrictions, generation,
-verification, preparation and cleanup remain unchanged. Run has no client operand
-and consumes only the complete admitted policy without substitution.
+The choice participates in retained capture identity, effective grant
+policies, lock, qualification and admission. The optional top-level
+`agentOverride` records the selected default and must match at least one
+effective ACP policy. Other pinned ACP policies may use different clients.
+Source origin remains separate from effective policy so the review never
+misattributes a client literal or a named authentication profile.
 
-Each later review uses newly captured source and its explicit arguments again.
-No client preference is inherited from lock, admission or environment. Repeating
-`--agent` proposes that selection again; editing the Binding persists a project
-choice. A bare review explains a proposed source-derived client change before
-approval or in its refusal. If it fails, the earlier approved code and client
-remain together: newly edited code is not admitted with the earlier client.
-Apply reopens the retained candidate and never reevaluates source or reconstructs
-this selection. Replay and exact reuse retain the same operand and effective
-meaning. Captured source locations remain source locations; an overridden Pi
-literal cannot become an originating Codex literal.
+The operator prompt runs after a bounded, validated source capture and before
+resource qualification. Jig rechecks retained source identity after the
+choice, without rerunning project code. A Run consumes only exact reviewed
+clients and never selects an Agent or launches an unauthorized backup.
+Changing the choice requires ordinary review and authority approval when
+effective resources change. It grants neither dependency resolution access
+nor model execution by itself.
 
 ## 7. Lock and local admission
 
@@ -1314,8 +1354,11 @@ Operating-system cleanup may remove temporary packets.
 Publication uses one no-replace atomic directory rename. Directories have mode
 `0700`, files `0600`. Empty directories and source permissions are not preserved.
 `files/` contains Flow deliverables: native root writable output remains flat,
-while each forwarded result is prefixed by its declared result name. Empty
-forwarded selections are valid.
+while each forwarded result is prefixed by its declared result name.
+
+A packet can combine up to 16 snapshots, with up to 64 files and 256 tree entries per
+snapshot. The complete packet can contain up to 1,024 files and 16 MiB of file
+content. Empty forwarded selections are valid.
 
 Path collisions fail rather than overwrite.
 Checkpoint associations use `artifacts/<association-name>/` beneath `files/`,
@@ -1334,7 +1377,7 @@ earlier checkpoint files for delivery. The source identifies those bytes.
 
 A valid custom outcome may publish files. Operational execution or
 result-validation failure publishes only the actual host record when available,
-unless the root declared [Run Checkpoint](https://jig.md/spec/run-checkpoint.md). That native invocation
+unless the root declared [Run Checkpoint](run-checkpoint.md). That native invocation
 delivers its latest accepted aggregate after confirmed cleanup and adds an
 explicit root checkpoint record or `null`. It never exports unfinished scratch.
 Retained child checkpoints remain separately selectable through the original application ticket.
@@ -1434,10 +1477,11 @@ On Linux it does not receive the host environment, network, host process tree, w
 cgroup controls, general devices, inherited descriptors, project source,
 `.jig`, or host-control channels.
 
-The native resource is a separate bounded process running Codex,
-Claude Code, or Pi through the constrained finite ACP mechanism. Jig supplies no
+The native resource is a separate bounded process running Codex
+or Claude Code through the constrained finite ACP mechanism. Jig supplies no
 default model. Native executable, model, authentication and launch policy are
 operator configuration, not powers supplied by the calling Flow.
+
 An API-backed Agent is an ordinary Flow with reviewed model and wire-format
 settings and an exact HTTP resource grant. It runs in the ordinary keyless Flow envelope and
 requests only its explicitly granted resources. Selecting that Flow through a
@@ -1448,13 +1492,15 @@ ordinary channels instead of a hidden host Agent method.
 Among native Agent workload processes, only the selected Agent scope receives its bounded
 credential projection and inherited network access. The parent Flow remains
 network-isolated and keyless. A native client starts with an empty work
-directory; Jig advertises no ACP filesystem, terminal, or MCP client
+directory. Jig advertises no ACP filesystem, terminal, or MCP client
 capability, supplies no MCP servers, and grants no permission request. Fixed
-Claude and Pi profiles additionally disable native tools and ambient extensions.
+Claude profiles additionally disable native tools and ambient extensions.
+
 Codex retains its constrained native tool environment with no-network workspace
-policy and protected authentication projection; it is not a universal tools-off
-profile. See [exact native profiles](finite-acp.md#native-client-profiles). Selected
-FLOW skills become bounded instruction text only. No Agent implementation can
+policy and protected authentication projection. It retains access to constrained tools. See [exact native profiles](finite-acp.md#native-client-profiles). Selected
+FLOW skills become bounded instruction text only.
+
+No Agent implementation can
 widen the Flow's exact admitted child slots, and none creates a public provider
 registry or SPI.
 
@@ -1486,8 +1532,14 @@ owned coalition and confirm storage cleanup before reporting settlement.
 CPU, memory, and process limits use supervised sampling and termination rather
 than Linux cgroup hard quotas, so short overshoot is possible.
 
-The selected profiles are Intel Darwin 23.4.0 build 23E224, Intel/Apple Silicon Darwin 24.6.0 build 24G830, and Apple Silicon Darwin 24.6.0 build 24H232.
-Each profile requires complete native qualification before release. Other builds fail closed.
+Native Apple Silicon hosts require macOS 15 or newer and the required process
+identity, coalition accounting, descriptor and sandbox mechanisms. OS patch
+builds are retained as observed host identity, not an admission allowlist.
+Missing mechanisms fail closed. Intel Macs and Rosetta execution are unsupported.
+Release qualification requires the complete native lifecycle and installed
+consumer suites on both macOS 15 and macOS 26 against the same candidate.
+A passing probe alone does not establish complete qualification on another OS
+version or a future build.
 
 Containment and system-management executables default to `/usr/bin`, `/bin`, and the NixOS system profile
 `/run/current-system/sw/bin`. The operator may select Bubblewrap through an
@@ -1525,7 +1577,7 @@ the live discovery directories to decide what to execute.
 
 The direct-alpha project implementation must prove at least:
 
-1. Bare initialization creates only `.gitignore`, `jig.ts`, `flows/`, and
+1. Bare initialization creates only `.gitignore`, `AGENTS.md`, `jig.ts`, `flows/`, and
    `bindings/`, and cleans up its own partial output after failure.
 2. Discovery is shallow and exact; missing roots are empty; exact lists fail
    closed; unsafe paths, symlinks, aliases, and collisions reject.
