@@ -3,6 +3,7 @@ import { join } from 'node:path'
 
 export const repositories = Object.freeze({
   bonsai: 'jiggy/bonsai',
+  'experience-design': 'jiggy/bonsai',
   flow: 'jiggy/flow',
   jig: 'jiggy/jig',
   sley: 'jiggy/sley',

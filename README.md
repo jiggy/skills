@@ -15,6 +15,7 @@ npx skills add jiggy/skills --skill bonsai
 | Skill | Canonical source |
 | --- | --- |
 | [Bonsai](skills/bonsai/SKILL.md) — product commitments, behavior verification and retained complexity | [jiggy/bonsai](https://github.com/jiggy/bonsai/tree/main/skills/bonsai) |
+| [Experience design](skills/experience-design/SKILL.md) — route consequential experience decisions to specialized disciplines | [jiggy/bonsai](https://github.com/jiggy/bonsai/tree/main/skills/experience-design) |
 | [FLOW](skills/flow/SKILL.md) — portable Flows | [jiggy/flow](https://github.com/jiggy/flow/tree/main/skills/flow) |
 | [Jig](skills/jig/SKILL.md) — agent workflows and application integrations | [jiggy/jig](https://github.com/jiggy/jig/tree/main/skills/jig) |
 | [Sley](skills/sley/SKILL.md) — in-process workflow graphs | [jiggy/sley](https://github.com/jiggy/sley/tree/main/skills/sley) |
@@ -23,7 +24,7 @@ Direct installation from each owner remains supported, e.g. `npx skills add jigg
 
 ## Ownership and synchronization
 
-Edit instructions, references and product-specific generation in the owning repository. Never hand-edit a central snapshot. [sources.json](sources.json) lists approved directories; [sources.lock.json](sources.lock.json) identifies immutable upstream revisions. Shared tooling lives here; product repositories remain independently developable.
+Edit instructions, references and product-specific generation in the owning repository. Never hand-edit a central snapshot. [sources.json](sources.json) lists approved directories; [sources.lock.json](sources.lock.json) identifies immutable upstream revisions. Multiple public skills from a single owner share one source revision and checkout. Shared tooling lives here; product repositories remain independently developable.
 
 Use Node 22+ and Git:
 

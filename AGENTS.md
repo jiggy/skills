@@ -1,6 +1,6 @@
 # Repository instructions
 
-Distribute canonical, portable public skill bundles from Bonsai, FLOW, Jig and Sley. Each source repository owns its skill instructions, references, examples, behavior and license terms. This repository owns only source selection, shared tooling, verification and distribution.
+Distribute canonical, portable public skill bundles from Bonsai (including standalone experience-design), FLOW, Jig and Sley. Each source repository owns its skill instructions, references, examples, behavior and license terms. This repository owns only source selection, shared tooling, verification and distribution.
 
 - Never hand-edit files under `skills/`. Fix the owning repository and refresh.
 - Mirror complete allowlisted `skills/<name>/` directories, preserving bytes and executable modes. Do not copy repository-internal skills or execute source scripts.

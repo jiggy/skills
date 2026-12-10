@@ -22,17 +22,27 @@ const cache = join(root, '.sources')
 await mkdir(cache, { recursive: true })
 await realDirectory(cache)
 const next = { version: 1, sources: {} }
+const revisions = new Map()
 for (const [name, source] of Object.entries(config.skills).sort()) {
   const url = `https://github.com/${source.repository}.git`
   let revision = lock.sources[name]?.revision
-  if (update) {
+  if (update && revisions.has(source.repository)) {
+    revision = revisions.get(source.repository)
+  } else if (update) {
     const { stdout } = await execute('git', ['ls-remote', '--exit-code', url, `refs/heads/${source.ref}`])
     revision = stdout.trim().split(/\s+/)[0]
   } else if (lock.sources[name]?.repository !== source.repository) {
     throw new Error(`Source lock does not match ${name}; run npm run refresh`)
   }
   if (!/^[a-f0-9]{40}$/.test(revision ?? '')) throw new Error(`Invalid source revision for ${name}`)
-  const checkout = join(cache, name)
+  if (revisions.has(source.repository)) {
+    if (revisions.get(source.repository) !== revision)
+      throw new Error(`Skills from ${source.repository} must share a locked revision`)
+    next.sources[name] = { repository: source.repository, revision }
+    continue
+  }
+  revisions.set(source.repository, revision)
+  const checkout = join(cache, source.repository.split('/')[1])
   await mkdir(checkout, { recursive: true })
   await realDirectory(checkout)
   const git = (...arguments_) => execute('git', ['-C', checkout, ...arguments_], { maxBuffer: 4 * 1024 * 1024 })

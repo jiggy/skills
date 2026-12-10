@@ -223,7 +223,7 @@ gh() { printf 'authenticate\n' >> "$MOCK_CALLS"; }
 }
 
 test('publication permits only source locks and approved generated bundles', async (t) => {
-  const permitted = await publish(t, ['sources.lock.json', 'skills/flow/reference/guide/design.md', 'skills/flow/SKILL.md'])
+  const permitted = await publish(t, ['sources.lock.json', 'skills/flow/reference/guide/design.md', 'skills/flow/SKILL.md', 'skills/experience-design/SKILL.md'])
   assert.equal(permitted.status, 0, permitted.stderr)
   assert.equal(permitted.calls, 'stage\ncommit\nauthenticate\npush\n')
   assert.match(permitted.summary, /Published refreshed/)
