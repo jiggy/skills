@@ -27,3 +27,5 @@ jobs:
         run: npm run sources
       - name: Check reproducibility
         run: npm run check
+      - name: Verify actual installer discovery and copy parity
+        run: bash scripts/test-installation.sh

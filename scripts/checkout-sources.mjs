@@ -4,6 +4,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { readConfig, readJSON, realDirectory } from './config.mjs'
+import { syncSkills } from './build.mjs'
 
 const execute = promisify(execFile)
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -37,11 +38,15 @@ for (const [name, source] of Object.entries(config.skills).sort()) {
   const git = (...arguments_) => execute('git', ['-C', checkout, ...arguments_], { maxBuffer: 4 * 1024 * 1024 })
   await git('init', '--quiet')
   await git('-c', 'core.hooksPath=/dev/null', 'fetch', '--quiet', '--depth=1', '--no-tags', url, revision)
-  await git('-c', 'core.hooksPath=/dev/null', 'checkout', '--quiet', '--detach', '--force', revision)
+  await git('-c', 'core.hooksPath=/dev/null', 'clean', '-ffdx')
+  await git('-c', 'core.hooksPath=/dev/null', '-c', 'core.autocrlf=false', 'checkout', '--quiet', '--detach', '--force', revision)
   const actual = (await git('rev-parse', 'HEAD')).stdout.trim()
   if (actual !== revision) throw new Error(`Checkout revision mismatch for ${name}`)
   next.sources[name] = { repository: source.repository, revision }
   console.log(`${source.repository}@${revision}`)
 }
 // No source package scripts, hooks, build tools, or dependency installers run.
-if (update) await writeFile(join(root, 'sources.lock.json'), JSON.stringify(next, null, 2) + '\n')
+if (update) {
+  await syncSkills({ root })
+  await writeFile(join(root, 'sources.lock.json'), JSON.stringify(next, null, 2) + '\n')
+}

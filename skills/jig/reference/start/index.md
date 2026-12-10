@@ -32,12 +32,15 @@ For source development, use the [development instructions](https://github.com/ji
 
 ## 1. Create the project
 
+Run `jig init` in your project directory. To create a new directory, give its name.
+
 ```sh
 jig init hello-jig
 cd hello-jig
 ```
 
-`init` creates ordinary editable source, including `jig.ts`, a greeting Flow, and an empty Bindings directory.
+`init` creates `jig.ts`, a greeting Flow, Binding guidance, and a test at `tests/greeting.test.ts`.
+Its root [`AGENTS.md`](../for-agents.md#find-where-to-change-a-workflow) guides coding agents through scoped edits and verification.
 It installs nothing, makes no network requests, and approves nothing.
 
 Open `flows/hello/FLOW.ts`:
@@ -58,9 +61,11 @@ An application-root dependency does not replace the Flow's declaration.
 ## 2. Review and approve
 
 ```sh
+jig check
 jig review --allow-resolution-network
 ```
 
+`jig check` links the working project and reports configuration problems.
 Inspect the generated source with your editor.
 Read the displayed package changes, execution policy, and available targets.
 The summary does not replace source review.
@@ -109,6 +114,8 @@ Redirected stdout or `--json` carries machine-readable JSON.
 Stderr carries diagnostics and status.
 This result-only method creates no result packet unless you request one with `--out`.
 
+With Bun on your PATH, run `bun test` to check the greeting through installed Jig using the same input.
+
 ## 4. Change the greeting
 
 In `flows/hello/FLOW.ts`, replace `Hello,` with `Welcome,`.
@@ -141,7 +148,7 @@ Do not automatically repeat an interrupted or uncertain operation.
 Then [choose an Agent](../build/agents.md) and [compose methods](../build/compose.md).
 The [contact importer](https://jig.md/examples/contact-import.md) demonstrates code, Agent, and mixed implementations behind one calling boundary.
 
-For Agent-assisted development, install the [FLOW and Jig authoring skills](../for-agents.md#install-authoring-skills).
+For Agent-assisted development, use the [Jig and FLOW skills](../for-agents.md#install-authoring-skills).
 See [How Jig works](https://jig.md/understand/index.md) for the responsibilities behind review, execution, and cleanup.
 
 ## Supported host
@@ -158,8 +165,10 @@ provisioned Ubuntu 24.04 x86_64. This host needs:
 - A systemd user manager supporting transient scopes with `Delegate=yes`.
 - Unprivileged user, mount, PID, network, IPC, UTS, and cgroup namespaces.
 
-On Mac, Jig selects Intel Darwin 23.4.0 build 23E224, Intel/Apple Silicon Darwin 24.6.0 build 24G830, and Apple Silicon Darwin 24.6.0 build 24H232.
-Each released profile requires complete native qualification. Other kernel builds are unsupported.
+On Mac, Jig requires native Apple Silicon and macOS 15 or newer. It checks the
+required kernel mechanisms on the running host and refuses missing enforcement.
+Intel Macs and Rosetta execution are unsupported. Exact OS patch builds are
+recorded for diagnosis rather than used as a support allowlist.
 
 Install through the same npm command above. npm selects the matching pinned Bun runtime. No privileged
 helper, managed execution account, separate Bun installation, or `sudo` is
@@ -169,11 +178,11 @@ CPU, memory, and process use can briefly exceed the requested ceiling before
 Jig terminates the scope. See the [security boundary](https://github.com/jiggy/jig/blob/main/SECURITY.md)
 when deciding whether this tradeoff fits your workload.
 
-Linux and Apple Silicon checks must pass before a release is published. Intel
-Mac support has complete nightly compatibility checks, so a new release can
-contain an Intel regression before the next check. See the
-[Intel compatibility policy](https://github.com/jiggy/jig/blob/main/RELEASING.md#intel-mac-compatibility)
-for the tested versions, results and manual checks.
+Linux and Apple Silicon checks must pass before a release is published. Mac
+release qualification requires complete native and installed-consumer checks
+on macOS 15 and macOS 26 against the same candidate. Per-host prerequisite
+probes do not certify every other OS build. See the
+[Mac qualification policy](https://github.com/jiggy/jig/blob/main/RELEASING.md#mac-qualification).
 
 Jig's host-tool lookup currently uses `/usr/bin`, `/bin`, and
 `/run/current-system/sw/bin`, not your shell's `PATH`.

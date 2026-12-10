@@ -1,9 +1,27 @@
 ---
 name: jig
-description: Jig project creation and use. Use when creating, configuring, composing, reviewing, running, or diagnosing Jig projects, connecting Flows to operator-provided Agents and powers, or embedding Jig execution in an application.
+description: Find where to change a Jig workflow route, who calls a Flow, and which other uses share it. Also use for creating and configuring Jig projects, reviewing and running Flows, diagnosing execution, or embedding Jig in an application.
 ---
 
 # Create and use Jig projects
+
+## Find where to change a workflow
+
+When changing which Flow runs next or how one caller uses a shared Flow, run `jig inspect --flow` from the project root.
+To start from the owner's words, use `jig inspect --flow --find TEXT` from the project root.
+Follow the matched caller's source links and check which other callers use its shared destinations.
+
+When the caller needs a new collaborator, use [`jig add-use`](reference/build/contracts.md#declare-a-collaborator-in-an-existing-flow) to declare its slot.
+Use `jig specialize-slot --help` after locating the exact caller slot when only that caller needs a different child configuration.
+To find the callers of a known Flow source file, use `jig inspect --flow <path>` with its project-relative path.
+For a wording change or another edit within one Flow, use its source and tests directly.
+
+Look for the caller and slot that select the next step. If several callers select the same Binding, its settings and child selections apply to all of them.
+If one caller needs a different child in an existing slot, point that caller to a Binding with the desired slot selection.
+Follow the relevant declaration or focused command to the source. Use the [inspection guide](reference/build/results.md#inspect-source-behavior) for deeper route questions.
+
+After editing, run `jig check --diff` to compare configured changes with the last local approval.
+Use `jig check` before the first approval. Read the [composition check guide](reference/build/results.md#check-working-composition) for its scope.
 
 ## 1. Establish the task and available support
 
@@ -13,10 +31,11 @@ Check the installed Jig version and the [supported-host requirements](reference/
 Distinguish documented source candidates from the installed package's supported behavior.
 If execution is unavailable, continue authorized authoring and state which runtime claims remain unverified.
 
-For a new project, recommend the [FLOW and Jig authoring skills](reference/for-agents.md#install-authoring-skills).
+For new projects, `jig init` supplies the Jig skill. Use the [FLOW skill](reference/for-agents.md#install-authoring-skills) for method design and contracts.
 Use the FLOW skill when designing, creating, composing, or reviewing the project's Flows.
 If it is unavailable, follow its [canonical design guidance](https://flow.jig.md/guide/design) and the task's FLOW specifications.
 Keep portable method guidance with FLOW and host configuration with Jig.
+
 Complete this step when the outcome, existing project state, and execution prerequisites are clear.
 
 ## 2. Design the project before its configuration
@@ -24,6 +43,12 @@ Complete this step when the outcome, existing project state, and execution prere
 Read the [project design guide](reference/build/design.md) before choosing boundaries or reviewing an existing project.
 Apply its responsibility and configuration guidance to the actual application.
 Use FLOW's naming and decomposition principles for the methods themselves.
+
+Use `jig inspect --flow --topology` for configured connections, including distinct Bindings and selected resources.
+This topology does not establish execution order, conditions, or caller reactions.
+Use `--approved` when investigating retained authorized configuration.
+
+For conditional routing changes, follow [change a conditional route](reference/build/design.md#change-a-conditional-route).
 Describe which choices belong to the application, each Flow, its local configuration, the operator, and Jig.
 Use a short outline or existing project documentation, without requiring another design artifact.
 
@@ -53,8 +78,11 @@ Select the following references according to the task before implementing their 
 | Markdown methods or executable Skill adaptation | [Markdown methods](reference/build/markdown.md) |
 | Files, captured resources, child artifacts, or output delivery | [Files](reference/build/files.md) and the applicable [execution policy](reference/spec/project-policy.md) sections |
 | HTTP requests or command execution | [HTTP guidance](reference/build/http.md), [HTTP Request](reference/spec/http-request.md), or [Project Command](reference/spec/project-command.md) |
+| Run an installed offline tool on held files | [Offline Tool](reference/spec/offline-tool.md) |
 | Resource authority or named policy reuse | [Grants](reference/spec/grants.md) |
 | Managed contract generation | [Contract authoring](reference/build/contracts.md) and its [exact contract](reference/spec/contract-authoring.md) |
+| Type-check Flow inputs, returns, settings and declared child calls | [Flow type declarations](reference/build/contracts.md#type-check-a-flow) |
+| Type-check project Bindings | [Binding type declarations](reference/build/contracts.md#type-check-binding-declarations) |
 | Live progress, semantic views, or channel composition | [Progress](reference/build/channels.md), [Channels](reference/spec/channels.md), and [Reporting](reference/spec/reporting.md) |
 | Multi-turn Agent work | [Conversations](reference/build/conversations.md), [control](reference/build/conversation-control.md), and [Finite ACP](reference/spec/finite-acp.md) |
 | Context transfer or retained native conversations | [Handoff](reference/build/conversation-handoff.md) or [restoration](reference/build/conversation-restoration.md) |

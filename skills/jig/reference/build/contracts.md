@@ -87,7 +87,7 @@ rules; ordinary projects do not need a compiler for handwritten schemas.
 
 The supported single-file language, complete drafter example and resource bounds
 are documented in the
-[authoring package](https://github.com/jiggy/jig/tree/main/packages/flow-authoring).
+[authoring package](https://github.com/jiggy/flow/blob/main/packages/flow-authoring/README.md).
 This profile supports input, complete result, custom outcomes, named invocation
 identity, optional feature catalogs, channel agreements, and explicit Agent projections—not every TypeSpec
 feature or arbitrary FLOW contract field. Settings and attachments remain
@@ -100,6 +100,136 @@ JSON Schema dialect; an arbitrary JSON Schema keyword or external `$ref` is not
 accepted. Review identifies the affected file and field and gives a correction.
 See [FLOW schema files](https://flow.jig.md/spec/schema-files) for the supported
 keywords, local references and limits.
+
+## Type-check a Flow
+
+Use `jig types` to check a TypeScript Flow's own input and return, settings reads, and declared child calls.
+The command reads the package's `FLOW.contract.json`, `settings.schema.json`, and contract bundles referenced by `uses` in `FLOW.meta.json`.
+It accepts handwritten JSON and compatible TypeSpec-generated JSON.
+Run the command from the project root with the Flow's package directory.
+
+```sh
+jig types flows/worker > flows/worker/FLOW.calls.d.ts
+```
+
+If you use TypeSpec, keep its generated `FLOW.contract.d.ts` as a separate file.
+The command emits only to stdout and reads the selected package as data.
+Use TypeScript 4.7 or newer to check the declaration with `NodeNext` module resolution.
+Assert the generated `RunContext` once inside the ordinary FLOW SDK handler.
+Annotate the handler's return as `Promise<FlowResult>` to check each returned value.
+The assertion relies on the declaration matching the Flow's current contracts and settings schema.
+
+```typescript
+import { handle } from '@jigging/flow'
+import type { FlowResult, RunContext } from './FLOW.calls.js'
+
+await handle(async (context): Promise<FlowResult> => {
+  const run = context as RunContext
+  const result = await run.call({
+    operationId: 'review',
+    slot: 'review',
+    input: { text: run.input.text },
+  })
+  if (result.outcome === 'done') {
+    return { outcome: 'done', output: { message: result.output.summary } }
+  }
+  return { outcome: 'needs-evidence', output: { request: result.output.request } }
+})
+```
+
+The worker accepts an object with `text` and declares the two returned outcomes and their output fields.
+The `review` slot accepts `text` and returns `summary` for `done` or `request` for `needs-evidence`.
+Regenerate after changes to `FLOW.contract.json`, `uses`, its contract bundles, or `settings.schema.json`.
+If you need to preserve the previous declaration, redirect to a temporary file and move it after successful generation.
+
+TypeScript checks declared field types and returned outcome and output combinations.
+Open object types may still accept extra fields or expose unknown fields as JSON values.
+Review checks implementation selection. At Run time, Jig validates actual inputs and results against the complete contracts.
+
+For dynamic slot selection, narrow the slot before calling or build a union of complete requests.
+Each request must pair its slot with valid input for that slot.
+The result type covers the slots in that union.
+
+An explicit `never` check can flag an added outcome after regeneration.
+A catch-all can continue to handle that outcome when it uses fields common to the results it handles.
+
+The declaration keeps the SDK's call options, channels, attachments, and artifact fields.
+Each uncontracted slot keeps the SDK's broad input and result types.
+Without declared slots, `call` keeps its SDK type.
+Without a single-operation invocation contract, `input` and `FlowResult` use the ordinary SDK types.
+
+Read settings through the same context. For example, a required `route` with
+`"enum": ["summary", "detail"]` gives `run.settings.route` that string union.
+Optional properties can be `undefined`. Settings without projectable fields
+keep the SDK's broad object type.
+`jig check` and review still validate the actual settings in each Binding.
+
+The projection covers these shapes for settings fields and single-operation invocation contracts, including child calls.
+
+- It projects scalar `const` and `enum`, explicit scalar types, object properties and required names, and homogeneous array `items`.
+- It includes `done` and the contract's named outcomes. Direct `outcome` and `output` properties can distinguish result shapes across up to 32 root `oneOf` or `anyOf` alternatives.
+- It widens integers to `number` and tuple arrays to arrays of JSON values. It keeps objects open and leaves bounds, references, and other schema constraints to runtime validation.
+- Unprojected values and fields beyond 12 schema levels stay broad. Slots with named-operation contracts retain broad SDK input and result types.
+
+The command refuses declarations over 256 KiB. You can always use the ordinary FLOW SDK types.
+
+## Type-check Binding declarations
+
+From the project root, generate a declaration from the current working configuration.
+
+```sh
+jig types --project > jig.types.d.ts
+```
+
+Jig evaluates project declarations in the same containment used by `jig check`.
+Start with a configuration that `jig check` can link.
+Jig reads the configured packages and selected, already installed npm Flow dependencies.
+It needs no approval and starts no Flows.
+Keep the generated file outside Flow packages, and regenerate it after changing package selections, slot declarations, or settings schemas.
+
+Use TypeScript 4.9 or newer with `NodeNext` module resolution.
+In a Binding under `bindings/`, import `BindingInput` as a type and apply `satisfies` to the object passed to `defineBinding`.
+For example, this project's worker declares `review` and uses the required `route` setting above.
+
+```typescript
+import { defineBinding } from '@jigging/jig'
+import type { BindingInput } from '../jig.types.js'
+
+export default defineBinding({
+  package: 'flows/worker',
+  slots: { review: 'binding:editor' },
+  settings: { route: 'summary' },
+} satisfies BindingInput)
+```
+
+Run your usual `tsc --noEmit` check with the Binding file included.
+Use the package path without a `./` prefix or the exact `npm:<package>` selection.
+TypeScript checks object literals for unknown slot names and settings shape errors covered by the projection.
+Settings use the same structural schema projection described above.
+Use ordinary `defineBinding` by itself for declarations that do not opt in.
+
+[`jig specialize-slot`](design.md#give-one-caller-slot-its-own-child-binding) preserves this type check in literal Binding declarations.
+
+`jig check` still applies the exact schema and link rules, including required routes, compatible targets, and attachment mappings.
+TypeScript's structural checks can accept extra fields on values supplied through variables.
+The declaration contains no Binding settings values or active slot targets.
+Flow-local call types continue to come from the caller's declared contracts.
+
+## Check committed declarations in CI
+
+If you commit declarations from `jig types`, compare them with fresh output before running TypeScript.
+Run the commands for the files you keep in source control from the project root in Bash.
+
+```bash
+set -e -o pipefail
+jig types flows/worker | diff -u -- flows/worker/FLOW.calls.d.ts -
+jig types --project | diff -u -- jig.types.d.ts -
+```
+
+These checks leave the files in place and print any differences.
+They fail when a file differs, a file is missing, or generation fails.
+Regenerate stale declarations and review the changes alongside the source edits.
+Source edits outside the type projection may produce identical declarations.
 
 ## Named methods with progress
 
@@ -149,6 +279,48 @@ must exist. Jig copies only the validated descriptor and its referenced channel
 agreements, preserving bytes and relative paths. The copy is a project-owned
 snapshot; upgrading the dependency does not silently change it. Import does
 not fetch dependencies, run code, overwrite a destination or approve work.
+
+## Declare a collaborator in an existing Flow
+
+Run `jig add-use` from the project root with the path to an existing code Flow.
+Use a bare slot name when you plan to select a local collaborator explicitly:
+
+```sh
+jig add-use flows/worker review
+```
+
+Jig adds `"review": {}` under `uses` in the caller's existing `FLOW.meta.json`.
+This declares an uncontracted slot. The selected Flow's own input and result contract still applies.
+
+To require a specific named agreement, supply its source with the slot:
+
+```sh
+jig add-use flows/worker review=./flows/editor/FLOW.contract.json
+```
+
+Jig copies the complete agreement into `flows/worker/contracts/review`.
+It adds `uses.review` to the existing `FLOW.meta.json`.
+You can also select a standard `jig:` agreement or an installed `npm:` package.
+If the descriptor has no portable identity, Jig refuses the copy and points to the bare slot form.
+
+If some uses of the caller can proceed with the slot unbound, declare the named requirement as optional.
+
+```sh
+jig add-use flows/worker review=./flows/editor/FLOW.contract.json --optional
+```
+
+Jig copies the named agreement and adds `"optional": true` to `uses.review`.
+Optional ordinary slots stay unbound unless explicitly selected. Any selected target must match the exact agreement.
+Handle the unbound case in the caller before invoking the slot.
+
+A Binding can run with this optional slot unbound.
+A direct Flow target such as `flow:flows/worker` requires every slot to resolve.
+Run `jig check --diff` before approval to see whether the declaration removes that target.
+
+Edit the caller to call `review` for the intended conditions.
+Set its target in the caller's Binding.
+Run `jig check`, then use `jig review` to decide whether to approve the changed project.
+See the [command specification](https://jig.md/spec/cli-experience.md#collaborator-declaration) for its limits and interrupted-edit recovery.
 
 ## Name optional behavior
 

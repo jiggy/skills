@@ -11,7 +11,7 @@ FLOW still governs finite method invocation. Tasks, Kanban, Git, scheduling,
 cumulative application budgets, acceptance policy and merge authority remain
 application responsibilities.
 
-## Seven operations
+## Eight operations
 
 | Verb | Request and result |
 | --- | --- |
@@ -20,6 +20,7 @@ application responsibilities.
 | `submit` | `ticket` plus the exact `canonicalRequest` as `request`. Returns owner/observer acceptance and its receipt. Only the owner connection carries execution completion. |
 | `lookup` | `ticket`. Reads identity, dispatch, execution, terminal, cleanup and retention observations without advancing execution. |
 | `cancel` | `ticket`. Requests scoped revocation and returns `acknowledged` plus an observation. Acknowledgement is not confirmed cleanup. |
+| `reconcile` | `ticket`. Explicitly reacquires trusted recovery authority for an accepted, cleanup-pending attempt after owner loss. Returns the resulting observation only after cleanup confirms, otherwise refuses. It never prepares, submits or resumes execution. |
 | `result` | `ticket`, optional `checkpointScope`. Reads the observation, retained `output`, final `artifactResults`, checkpoint inventory, and selected checkpoint detail. |
 | `export` | `ticket`, new `destination`, optional `source: 'final' \| 'checkpoint'`, optional final `artifactResult`, or checkpoint `checkpointScope`. Returns destination, manifest digest, actual source, and selected checkpoint scope when applicable. |
 
@@ -40,8 +41,8 @@ selection }`. Canonical file entries instead identify captured bytes with
 ### Wrap a checkpoint-enabled method
 
 Applications can submit a checkpoint-enabled method directly or select a reviewed Flow that wraps it.
-[Flow composition](https://jig.md/spec/run-checkpoint.md#compose-inside-a-flow) gives each invocation a separate checkpoint scope under the original root attempt.
-A Flow wrapper can retrieve a settled direct child's progress through the [Child Checkpoint contract](https://jig.md/spec/child-checkpoint.md).
+[Flow composition](run-checkpoint.md#compose-inside-a-flow) gives each invocation a separate checkpoint scope under the original root attempt.
+A Flow wrapper can retrieve a settled direct child's progress through the [Child Checkpoint contract](child-checkpoint.md).
 The method's package and checkpoint declaration can remain unchanged.
 
 An external application can also wrap the method through this client.
@@ -193,6 +194,20 @@ Cancellation requests revocation of the original owned invocation. Request
 acknowledgement, local fencing and complete cleanup are separate facts. Natural
 completion may win the cancellation race. An accepted terminal remains immutable.
 
+When an accepted ticket remains cleanup-pending after its foreground owner is lost,
+`reconcile` makes one explicit trusted project-session acquisition. The exclusive
+coordinator refuses an active owner. After verified takeover, it recovers only
+older durable execution, fencing and releasing descendants without launching a
+replacement Run. Acquisition can also reconcile other pending older Runs in the
+same project.
+
+If recovery cannot confirm fencing or cleanup within its allowance, `reconcile`
+returns `CLEANUP_UNRESOLVED` and leaves the protected evidence intact.
+`PROJECT_BUSY` reports contention during acquisition. Preserve the original ticket.
+For prepared or already settled identities, the command only returns their current observation.
+Reconciliation does not reissue cancellation, renew deadlines, re-run a Flow,
+recover remote effects, or turn retained checkpoints into final output.
+
 The original safety owner must enforce deadlines and settle ownership without
 lookup polling. Losing the execution owner fences and settles work. It does not
 resume its Flow. Ordinary client/coordinator loss and independent-owner loss have
@@ -295,6 +310,29 @@ Omitting `source` selects `final`.
 Checkpoint replies also echo `checkpointScope`.
 The selected scope participates in the publication digest and protected delivery reconciliation.
 
+### Export a local Run packet
+
+From the original project directory, use a Run ID printed by `jig run`:
+
+```sh
+jig attempt export --run RUN_ID --out ./recovered-packet
+```
+
+The command requires local access to the protected project state. It selects one
+accepted Run that requested a packet and verifies successful execution, confirmed
+cleanup, and retained final bytes. The Run ID selects the record.
+
+The export writes a JSON receipt and uses the same no-replace publisher as
+ticket-based export. Write to a fresh destination under an existing parent.
+The packet carries the original Run ID, outcome, result and verified artifact
+bytes. Files use the named export layout under `files/`. Call records and
+other observations captured only during the original command may be absent.
+
+An exact repeated export can return its already recorded delivery receipt.
+Missing or expired evidence refuses a new export. This command leaves the
+original Run and its execution history intact. The machine `--json` form
+requires a prepared ticket.
+
 ### Export an accepted checkpoint
 
 Checkpoint export selects one invocation's latest accepted aggregate.
@@ -363,7 +401,7 @@ history never establishes non-execution or grants replay permission.
 ## Machine command boundary
 
 `jig attempt <operation> --json` is the installed machine boundary. Operations
-are `inspect`, `prepare`, `submit`, `lookup`, `cancel`, `result` and `export`.
+are `inspect`, `prepare`, `submit`, `lookup`, `cancel`, `reconcile`, `result` and `export`.
 Requests and replies are closed, versioned, bounded JSON records.
 Unsupported framing and unknown fields refuse without a fallback.
 
@@ -399,7 +437,7 @@ Qualify the following:
 - Identical and conflicting concurrent submissions.
 - Approval races.
 - Process loss around acceptance/dispatch/terminal/retention/export.
-- Observational lookup.
+- Observational lookup and explicit recovery-only reconciliation of an older accepted Run.
 - Retirement-before-GC.
 - Clock anomalies.
 - Storage exhaustion.
@@ -412,5 +450,5 @@ alone do not qualify enforcement, durable result availability, portability,
 method quality or a release.
 
 See [project policy](project-policy.md), [CLI experience](https://jig.md/spec/cli-experience.md),
-[Run Checkpoint](https://jig.md/spec/run-checkpoint.md), [file guidance](../build/files.md) and
+[Run Checkpoint](run-checkpoint.md), [file guidance](../build/files.md) and
 [results](../build/results.md) for their respective boundaries.

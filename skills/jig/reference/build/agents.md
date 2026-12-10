@@ -145,7 +145,7 @@ files:
 jig init my-project --agent codex
 ```
 
-Replace `codex` with `claude` or `pi`, or use `--agent` without a value for an
+Replace `codex` with `claude`, or use `--agent` without a value for an
 interactive choice. Open the generated README for authentication prerequisites,
 review and the first Run. Initialization writes the dependency and Binding shown
 below. It does not install a client or approve its grant. The generated
@@ -172,21 +172,108 @@ import { defineBinding } from '@jigging/jig'
 
 export default defineBinding({
   package: 'npm:@jigging/agent-acp',
-  slots: { native: { kind: 'acp', client: 'codex' } },
+  slots: { native: { kind: 'acp' } },
 })
 ```
+
+Omitting `client` is the portable default. Interactive `jig review` asks
+which native Agent to use. Noninteractive review supplies the choice:
+
+```sh
+jig review --agent codex --yes
+```
+
+Replace `codex` with `claude`. The chosen default is recorded
+with the approved generation, not written to application source. An author
+can explicitly pin `client: 'codex'`, `client: 'claude'`
+when the method depends on a specific implementation. Explicit pins can also
+specify a compatible model or native session retention.
 
 A simple native policy belongs directly in its Binding. Use a
 [named grant](../spec/grants.md#reuse-a-named-policy-when-useful) when several
 Bindings intentionally share one policy or it has a separate management owner.
 No grants directory is required for inline policy.
 
-Use the same project default shown above. `client` is required. Codex is only
-the concrete choice in this example, not a product default or recommendation.
-The same grant shape accepts `claude` or `pi`. Choose your installed client and
-consult its
+Choose your installed client during review and consult its
 [configuration profile](../spec/finite-acp.md#native-client-profiles). The
 package has no second client selector.
+
+For multiple operator-owned authentication sources of one native client,
+add an optional `authProfile` LocalName to the ACP grant. Set the matching
+`JIG_ACP_PROFILE_<NAME>__<FIELD>` environment selector **before** invoking
+`jig review`, for example:
+
+```sh
+export JIG_ACP_PROFILE_PERSONAL_CODEX__CODEX_HOME=/absolute/path/to/personal-codex
+export JIG_ACP_PROFILE_WORK_API__OPENAI_API_KEY="$MY_WORK_OPENAI_API_KEY"
+```
+
+```ts
+slots: { native: { kind: 'acp', client: 'codex',
+                   authProfile: 'personal-codex' } }
+```
+
+The native method receives only the chosen profile's validated credential
+projection. A selected profile never falls back to ambient or sibling secrets.
+For API-key mode, select the workload's `model` in the grant. This is profile
+selection, not automatic failover or native history migration. Named profiles
+support session retention when combined with `retainSessions: true` on qualified Codex. See
+[ACP grants](../spec/grants.md).
+
+To require an exact reasoning effort, add `reasoningEffort: 'low'` to the ACP
+grant and review the change. Either native client can use the setting with
+subscription or API authentication. You can leave the client for the operator to
+select or pair the effort with a pinned client and model. At
+Run time, if the selected model cannot confirm the effort, Jig stops before
+forwarding the first prompt. Leave the field out to use the client's effort
+selection. See [Finite ACP](../spec/finite-acp.md#one-invocation-two-direct-channels).
+
+### Native candidate recovery
+
+The ordinary native ACP package (`npm:@jigging/agent-acp`) supports ordered candidate recovery.
+When an active slot fails at an authorized boundary with confirmed process cleanup, execution advances safely to a backup slot (`backup1`, `backup2`, or `backup3`).
+Recovery boundaries include unforwarded task prompts and first-turn rejection without output.
+
+```ts
+import { defineBinding } from '@jigging/jig'
+
+export default defineBinding({
+  package: 'npm:@jigging/agent-acp',
+  slots: {
+    native: {
+      kind: 'acp',
+      client: 'codex',
+      authProfile: 'subscription-a',
+    },
+    backup1: {
+      kind: 'acp',
+      client: 'codex',
+      authProfile: 'api-key',
+      model: 'o3-mini',
+    },
+    backup2: {
+      kind: 'acp',
+      client: 'claude',
+      authProfile: 'work-claude',
+    },
+  },
+})
+```
+
+Backup slots are optional and declared on the same single Flow level without
+extra wrapper packages or protocol-level shims. Calls maintain full `events`,
+`conversation`, and `sessions` support.
+
+Configure candidate advancement with optional `settings.recovery` fields on the
+binding:
+
+- `beforePrompt` (`"next"` default, or `"stop"`): controls failover after a
+  confirmed unforwarded failure on turn 0.
+- `afterRejectedPrompt` (`"stop"` default, `"next-on-limit-or-service"`, or
+  `"next-on-auth-limit-or-service"`): controls failover when turn 0 is rejected
+  before output.
+- `sameClientSession` (`"resume-if-qualified"` default, or `"fresh"`): controls
+  whether compatible same-client profiles reuse retained Codex sessions.
 
 Add `model: 'your-model-id'` beside `client` in the grant to select a model for
 that Binding. Omission uses the operator environment or the client's documented
@@ -207,7 +294,7 @@ control or establish that the answer is correct.
 
 Jig finds the selected native client on your exported `PATH`, including an
 operator-managed profile or `nix-shell`. You can select a particular executable
-with an absolute `CODEX_PATH`, `CLAUDE_PATH`, or `PI_PATH`. An invalid override
+with an absolute `CODEX_PATH` or `CLAUDE_PATH`. An invalid override
 must be corrected or unset. It does not fall back to PATH discovery. Review
 shows the resolved executable so you can check which installation you selected.
 
@@ -216,6 +303,10 @@ them outside reserved sandbox paths (`/dev`, `/jig`, `/proc`, `/run`, `/sys`,
 `/tmp` and `/work`). Review reports a location error for a conflicting
 executable, adapter or supporting file. Select an operator-owned installation
 and review again.
+
+Review also rejects a client whose runtime needs a different file at a location
+Jig already uses, such as the Linux executable loader. Select a compatible
+client installation and its supported sandbox helper, then review again.
 
 Discovery skips relative PATH entries, the project tree, and ancestor
 `node_modules` directories, including symlink routes through them. Shell aliases
@@ -231,7 +322,6 @@ executable. See the
 [selection rules](../spec/finite-acp.md#native-client-profiles) for the
 supported metadata and project exclusions.
 
-Pi requires its standalone 0.84.4 distribution, including `package.json` and the theme directory beside its executable.
 
 ### Codex
 
@@ -251,23 +341,24 @@ available, it uses the installation's matching `codex-resources/bwrap`. You do
 not need that bundled directory when your package supplies Bubblewrap
 separately. `JIG_BWRAP_PATH` configures only Jig's outer containment tool.
 
-On qualified Macs, Codex uses the system `/usr/bin/sandbox-exec` helper. Select
-a native installation for your Mac's architecture. No separate Bubblewrap
-installation is needed. A missing or unverifiable system helper requires
-repairing the supported host, not replacing it with another helper.
+On native Apple Silicon Macs, Codex uses `/usr/bin/sandbox-exec` and an
+explicitly checked preference observer. Before selection and each launch,
+including restoration, Jig refreshes host policy and refuses configured managed
+preferences or unavailable observation. Keep managed settings intact. A missing
+or unverifiable observer requires repairing the complete Jig installation.
 
-Review checks the installation without opening a native session. Codex 0.159.0
-passes the separate offline startup check on Intel macOS 14.4.1, build 23E224.
-Its contained profile can receive preference-change notifications while host
-preference values remain inaccessible. A fresh check refuses configured managed
-policy or unavailable preference synchronization before review selection and
-every native launch. Keep managed settings intact and choose an integration that
-supports them. Jig does not bypass operator policy.
+The check is a prelaunch snapshot. Jig does not continuously monitor policy
+changes introduced after that snapshot.
 
-Other macOS profiles still require separate qualification for this Codex path.
-Startup qualification does not prove endpoint availability or online
-subscription routing. Rosetta and Apple Silicon execution of this Codex profile
-are currently refused.
+Mac release qualification requires genuine native session creation and confirmed
+cleanup on macOS 15 and macOS 26. An unsupported-client refusal cannot satisfy
+that check. Offline startup with placeholder credentials establishes neither
+subscription authentication nor endpoint access or model execution.
+
+The contained profile may receive narrow preference-change notifications while
+preference values and writes remain denied. Native canary checks do not prove
+the private notification-page layout. Actual forced-policy refusal and expiry
+during a genuinely stalled framework call remain separate qualification gaps.
 
 The current adapter reads a file-backed login from `$CODEX_HOME/auth.json`,
 defaulting to `~/.codex/auth.json`. Configure Codex with
@@ -297,64 +388,28 @@ prompts. One-shot calls require neither change.
 
 ## Switching
 
-For a lasting project choice, edit the ordinary Binding source. The diagnostic
-identifies the captured Binding and its `native` slot, or the named JSON policy
-selected by a slot such as `native: 'grant:agent'`. Simple policies are inline:
-
-```ts
-slots: { native: { kind: 'acp', client: 'codex' } },
-```
-
-Choose `codex`, `claude`, or `pi`, keep the turn limits and required
-conversation features, and configure the client's authentication. A model pin
-belongs to the chosen client. Replace it deliberately or omit it to use that
-client's default. Codex-only `retainSessions` must remain with Codex or be
-deliberately removed when the application no longer needs native retention. Then
-review and approve the changed selection before running:
+With an unpinned ACP grant, choose your preferred Agent when reviewing the
+application. A terminal prompt lets you choose without editing source:
 
 ```sh
 jig review
 jig run
 ```
 
-You can also propose one client for the current review without editing source:
+For repeatable noninteractive review:
 
 ```sh
-jig review --agent codex
-jig run
+jig review --agent claude --yes
 ```
 
-`review --agent` requires one value: `codex`, `claude`, or `pi`. It changes only
-`client` in every selected ACP policy, including inline, named/shared and
-computed policies. Review shows the source client, effective client, argument
-origin and affected recipients before normal approval. The approved lock and
-`jig inspect` retain the effective choice. Run uses that exact approval without
-another flag. HTTP Agents and ordinary package/provider routes are unaffected.
+Only unpinned native ACP resources use that choice. The approved lock
+retains each exact client and `jig inspect` reports the effective selection.
+Runs cannot replace Agents. To switch after approval, review again and
+approve the changed resources. A later review may suggest the previous
+choice, but never reuses it without operator input.
 
-Turn limits and other policy fields remain intact. An actual cross-client change
-with a pinned model or incompatible native retention refuses the whole request.
-Jig does not clear or translate either field. The argument also refuses when no
-ACP resources are selected. A same-client choice still undergoes the normal
-prerequisite checks.
-
-New or changed resource authority requires the same explicit approval as a source edit.
-`--yes` alone does not grant it.
-
-The argument is not remembered for the next review. Repeat it when reviewing
-later code edits, or edit the Binding for persistence. A later bare `jig review`
-uses its newly captured source client again and explains that proposed change.
-If that review fails, the earlier approved code and client remain together.
-Newly edited code is not authorized with the old client.
-
-If the selected client fails review, follow
-[client-check recovery](../reference/troubleshooting.md#agent-client-check-fails). The failed review does not
-approve newly edited code or replace the earlier approved client.
-
-Choose a different ordinary Agent package in its Binding when switching between
-native ACP and HTTP access. Client, endpoint, model and executable changes
-affect admitted execution identity. Rotating only a credential does not require
-another review.
-
-To use API access, select the ordinary Agent Binding in project defaults. A
-missing or incompatible selection fails. Jig does not silently choose another
-provider. Exporting an API key alone does not configure an Agent.
+A method needing a specific native Agent explicitly pins its `client`
+in the Binding or a named grant. Those pins are not changed by `--agent`.
+Keep compatible model and native session requirements with the pin.
+HTTP-backed Agents remain separate replaceable Flow implementations.
+This feature does not yet route between HTTP and ACP implementations.

@@ -25,18 +25,28 @@ Binding selects the native client through an ordinary resource grant:
 ```ts
 defineBinding({
   package: 'flows/agent',
-  slots: { native: { kind: 'acp', client: 'codex' } },
+  slots: { native: { kind: 'acp' } },
 })
 ```
+
+Omitting `client` is the default and delegates the choice to the operator.
+Interactive review asks for an Agent when a selected ACP slot is unpinned.
+Noninteractive review requires `--agent codex|claude`. A common
+`maxTurns` bound is allowed.
+
+Model, authentication profile
+and native retention require an explicit client. Explicit `client: 'codex' | 'claude'`
+pins an Agent for a specialized method and is never overridden by `--agent`.
+The admitted lock contains only concrete clients and Run never substitutes one.
 
 The host qualifies that exact client using operator configuration captured
 before project loading. Review identifies the recipient, client, model,
 authentication mode and executable. The explicit review-only `--agent` operand
-may construct an effective client for every selected ACP policy under
+constructs an effective client only for unpinned ACP policies under
 [project policy](project-policy.md#review-client-selection), with source and
 argument origin visible. No ambient global Agent selection, guessed slot name
 or Flow-authored environment creates this authority. Changed runtime
-identity requires renewed review; the launch still revalidates its artifacts.
+identity requires renewed review. Launch still revalidates its artifacts.
 
 An optional grant `model` selects the model for this recipient, overriding the
 matching operator model variable without changing authentication mode, endpoint,
@@ -45,6 +55,20 @@ then letters, digits or `._:/+-`. Omission retains the selected client's operato
 configuration and documented default. Two Bindings can use the same client with
 different models. Changing this policy requires renewed authority approval;
 the ready configuration and native dispatch enforce the selected model.
+
+An optional ACP grant `reasoningEffort` requires an exact effort for the
+selected model. Review displays the requirement and records it in the qualified
+configuration. During a Run the host requests the selected client's effort
+option after model selection, for both new and supported restored sessions.
+
+Jig requires an exact confirmation before it forwards a prompt. A refusal, missing confirmation,
+or conflicting later configuration report fails the exchange. Each qualified
+adapter additionally checks the reviewed effort before sending a prompt to its
+native engine, including after a restart.
+
+These checks establish the requested dispatch configuration. Model availability
+is checked during session setup. Inference behavior and billing depend on
+the provider.
 
 Input is normally `null`. A requested native session uses the closed shape
 `{session:{retain:true}}`, `{session:{retain:true,lifetime:"run"}}`, or
@@ -75,7 +99,7 @@ The first response is exactly one non-secret ready record:
 
 ```json
 {
-  "kind": "ready", "protocolVersion": 1, "cwd": "/work",
+  "kind": "ready", "protocolVersion": 2, "cwd": "/work",
   "maxTurns": 1,
   "configuration": [{ "configId": "model", "value": "reviewed-model" }],
   "modeId": "read-only"
@@ -140,14 +164,14 @@ bounded native text response when its necessary framing crosses a Flow boundary.
 
 The host accepts one serial sequence, with unique bounded request IDs:
 
-1. ACP `initialize` at version 1, without client tool or authentication powers.
+1. ACP `initialize` at version 2, without client tool or authentication powers.
 2. One `session/new` at `/work`, with an empty `mcpServers` array and no `_meta`,
    or, when ready contains `restoreSessionId`, exactly one `session/resume` with
    `{sessionId:restoreSessionId,cwd:"/work",mcpServers:[]}`. Restoration requires
-   initialization to advertise `agentCapabilities.sessionCapabilities.resume`;
-   no `session/new` fallback is permitted.
+   initialization to advertise baseline session capabilities.
+   No `session/new` fallback is permitted.
 3. Each exact ready configuration transition, in order, with confirmation of
-   its reviewed value; then the exact mode transition if present.
+   its reviewed value. The exact mode transition as a configuration option (`configId: "mode"`) follows if present.
 4. Up to the grant's `maxTurns` serial `session/prompt` requests on the owned
    session, each containing one text block, at most 1 MiB. The preceding prompt
    must settle before another dispatch. NUL and leading slash commands are excluded.
@@ -158,26 +182,32 @@ record above requires these requests in order, each with a fresh request ID and
 each awaiting its correlated result:
 
 ```json
-{"jsonrpc":"2.0","id":3,"method":"session/set_config_option","params":{"sessionId":"owned-session","configId":"model","value":"reviewed-model"}}
-{"jsonrpc":"2.0","id":4,"method":"session/set_mode","params":{"sessionId":"owned-session","modeId":"read-only"}}
+{"jsonrpc":"2.0","id":3,"method":"session/set_config_option","params":{"sessionId":"owned-session","configId":"model","type":"id","value":"reviewed-model"}}
+{"jsonrpc":"2.0","id":4,"method":"session/set_config_option","params":{"sessionId":"owned-session","configId":"mode","type":"id","value":"read-only"}}
 ```
 
 These are separate JSON/0 frames, each sent through the bounded fragments above.
 Use the actual owned session ID and ready values. A Boolean configuration entry
 also requires `type:"boolean"` in its request parameters. The configuration
-result must confirm the selected value in `configOptions`; the mode result is
-`{}`. Neither step is optional merely because the native client already reports
+result must confirm the selected value in `configOptions`. Neither step is optional merely because the native client already reports
 the same setting. Only then may a prompt be sent.
 
 After each prompt is dispatched, at most one `session/cancel` notification may
 name that owned session. It cannot settle pending work by itself. A cancellation
 that races completed settlement is consumed without forwarding to the idle
-client. An active interruption must settle within five seconds; otherwise the
-host fences the resource and reports unsuccessful/uncertain execution. New
-session IDs come from the correlated `session/new` response, never from a
-notification. A restored session uses only the already-claimed identifier in
-ready; its correlated resume result is projected as exactly `{}`. Current
-reviewed configuration and mode must be reapplied before the first prompt.
+client. An active interruption must settle within five seconds. Otherwise the
+host fences the resource and reports unsuccessful or uncertain execution.
+
+New session IDs come from the correlated `session/new` response.
+A restored session uses only the already claimed identifier in ready.
+The host projects its correlated resume result as exactly `{}`.
+Reapply reviewed configuration and mode before the first prompt.
+
+An interrupted prompt may return ACP cancellation before it acknowledges insertion.
+Jig accepts this cancellation only for its own interrupt and without insertion or output evidence.
+If native work reported running, it must first report cancelled idle settlement.
+The adapter receives a fixed cancellation reason in the correlated request error.
+
 Excess prompts, overlapping prompts, extra sessions, provider selection, authentication, tools, filesystem
 requests, unreviewed mode changes, unclaimed session replacement and metadata are rejected. Native
 permission requests receive the host's fixed cancelled answer, not a choice
@@ -267,12 +297,28 @@ Root cancellation, deadline, uncertain ownership, failed cleanup, unauthorized
 dispatch and broken essential transport remain invocation errors; they cannot
 be relabelled `closed`.
 
-After possible dispatch, a recognized native session failure or finite-protocol
-rejection retains a closed explanation alongside `UNCERTAIN`. The host never
+After a task-prompt write may have begun, a recognized native session failure
+or finite-protocol rejection retains a closed explanation alongside `UNCERTAIN`. The host never
 copies an exception message or arbitrary native diagnostic into that explanation.
 Unclassified failures remain unspecified. A warning alone establishes no cause.
 Cancellation, deadline and cleanup failure keep their existing precedence.
 An explanation neither proves whether remote work occurred nor permits retry.
+
+A distinct terminal is possible when the trusted writer never attempted a
+task-prompt write. It requires confirmed native process fencing and release.
+It has code `EXECUTION_FAILED` and details
+`{nativePrompt:{forwarding:"not-forwarded",cleanup:"confirmed",turnsSettled}}`.
+When an active turn prompt is rejected before producing output, confirmed cleanup
+instead yields `UNCERTAIN` with `forwarding:"rejected-without-output"` and
+`turnsSettled:0`.
+This is host-owned evidence. It cannot be inferred from the client's error
+message, reported HTTP status, or a partially failed native write.
+
+This evidence does not assert that initializing a native client caused no
+remote activity. It does not authorize replaying an unfinished turn or
+crossing a session identity, and it is unavailable after cancellation, deadline,
+or uncertain cleanup. Application failover additionally requires reviewed
+successor authority and an explicit bounded recovery policy.
 
 For a reported native session failure, error `details` may contain exactly
 `{nativeSession:{category,httpStatusCode?,reportedReason?}}`. The host accepts only `connection`,
@@ -330,20 +376,24 @@ may still produce the ordinary successful resource result with
 separately valid Agent answer, but it never hides a resource execution or cleanup
 failure that already requires an invocation error.
 
-Before consuming a reference, the host checks current authorization against
-the protected project identity, root target and request digest, ordered
-target/request-digest ancestry, immediate native slot and exact provider/profile
-digest. Operation identifiers and ordinary prompt input do not bind restoration.
-Run-scoped state additionally requires the original root Run identity and its
-active authority; ordinary retained state may cross Runs. Aliases selecting
-the same admitted target are equivalent; this
-profile does not promise isolation by incoming slot alias. Accepted code or
-configuration changes that alter these identities require a new conversation.
+Before consuming a reference, the host checks current authorization. The host
+validates the protected project identity, root target and request digest,
+ordered ancestry, client, executable digest, and adapter digest.
+This scope excludes the slot name, model, and authentication profile. Another
+qualifying Codex candidate in the same admitted Binding can continue restoration
+with the same client binaries.
 
-A reference is claimed atomically once before native startup, with restored
-bytes placed in a fresh private scope. Concurrent claims cannot create two
-owners. A claim is consumed even if subsequent startup, resume or execution
-fails. Unsupported, expired, foreign and reused references fail visibly. The
+Operation identifiers and ordinary prompt input do not bind restoration. Accepted code or executable changes require a new
+conversation. Run-scoped state additionally requires the original root Run
+identity and active authority.
+
+A reference is claimed atomically before native startup, with restored bytes
+placed in a fresh private scope. Concurrent claims cannot create two owners.
+If startup or `session/resume` fails before acceptance, the host restores the
+unexpired snapshot with its original expiration.
+
+Once `session/resume` succeeds, the claim is consumed even if execution later
+fails. Unsupported, expired, foreign, and reused references fail visibly. The
 host does not silently create a session, replay a transcript, retry uncertain
 work or restore authentication. Current grants and current credentials are
 revalidated independently of retained content.
@@ -410,25 +460,23 @@ adapter:
 | --- | --- | --- | --- |
 | Codex | `{ kind: 'acp', client: 'codex' }`; optional absolute `CODEX_PATH` | Operator-owned, file-backed `$CODEX_HOME/auth.json` (default `~/.codex/auth.json`), created by `codex login`; optional `CODEX_MODEL`, with omission retaining the client default | `OPENAI_API_KEY` and a grant `model` or `OPENAI_MODEL`; optional `OPENAI_BASE_URL`; `OPENAI_API` must be omitted or `responses` |
 | Claude Code | `{ kind: 'acp', client: 'claude' }`; optional absolute `CLAUDE_PATH` | `CLAUDE_CODE_OAUTH_TOKEN`; optional `CLAUDE_MODEL` | Exactly one of `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN`, plus a grant `model` or `ANTHROPIC_MODEL`; optional `ANTHROPIC_BASE_URL` |
-| Pi | `{ kind: 'acp', client: 'pi' }`; optional absolute `PI_PATH` | `PI_PROVIDER` and a grant `model` or `PI_MODEL`; authentication from `PI_CODING_AGENT_DIR/auth.json` or `~/.pi/agent/auth.json` | `PI_PROVIDER`, a grant `model` or `PI_MODEL`, and `PI_API_KEY`, using a provider implemented by Pi |
 
-The current Pi profile accepts the official self-contained Linux x64 Pi
-0.84.4 release layout. It does not interpret the multi-file npm installation
-or make Node part of Jig's runtime closure.
 
 Jig snapshots the operator environment before loading project code. An explicit
-`CODEX_PATH`, `CLAUDE_PATH`, or `PI_PATH` selects that client's executable and
-must be an absolute path; an invalid override fails without fallback. Otherwise,
-Jig searches the operator's `PATH` in order for `codex`, `claude`, or `pi`.
+`CODEX_PATH` or `CLAUDE_PATH` selects that client's executable and
+must be an absolute path. An invalid override fails without fallback. Otherwise,
+Jig searches the operator's `PATH` in order for `codex` or `claude`.
 Empty and relative entries are ignored. Implicit discovery excludes the project
 tree and ancestor `node_modules` directories, including symlink routes through
-those locations. Operator-managed symlinks are supported. Shell aliases are not
+those locations.
+
+Operator-managed symlinks are supported. Shell aliases are not
 executables. For Codex, the current official npm `bin/codex.js` layout resolves
-statically to its declared `@openai/codex-<os>-<cpu>` native dependency. The
-launcher manifest must name `@openai/codex`, declare that bin, and pin the
-matching platform alias; the native package must match its version, OS and CPU.
-The nearest installed platform package wins; an invalid package cannot fall
-back to another copy. Lookup is bounded to 32 ancestors of the selected launcher.
+statically to its declared `@openai/codex-<os>-<cpu>` native dependency.
+
+The launcher manifest must name `@openai/codex`, declare that bin, and pin the
+matching platform alias. The native package must match its version, OS and CPU.
+The nearest installed platform package wins. An invalid package cannot fall back to another copy. Lookup is bounded to 32 ancestors of the selected launcher.
 
 Codex also recognizes a Volta dispatcher in its `bin` directory. It reads the
 operator's absolute `VOLTA_HOME`, when set, or the dispatcher's installation
@@ -444,8 +492,8 @@ launcher override.
 Jig never executes these dispatchers or npm launchers, interprets their program
 contents or extra flags/environment, or retains their Node runtime. It resolves
 the native file before ordinary runtime inspection and review. Unsupported
-layouts retain the wrapper refusal; a direct native executable remains an
-explicit selection option. This does not add npm or Volta support for Claude/Pi.
+layouts retain the wrapper refusal. A direct native executable remains an
+explicit selection option. This does not add npm or Volta support for Claude.
 
 The selected regular executable and client-specific support files receive the
 same validation and identity checks with either selection method. Invalid client
@@ -455,21 +503,22 @@ resolved executable checked against admitted provider identity, without repeatin
 host PATH discovery. A changed selection cannot silently replace reviewed
 executable or support bytes.
 
-On Linux, all three native adapters inspect x86-64 ELF executables. Codex and
+On Linux, both native adapters inspect x86-64 ELF executables. Codex and
 Claude Code also accept the declarative `makeBinaryWrapper` form which preserves
-arguments and prefixes PATH; Pi requires its unwrapped standalone executable.
+arguments and prefixes PATH.
 Arbitrary shell/JavaScript wrappers, wrapper flags or environment changes, and nested
 wrappers are unsupported. The static Codex npm selection above does not execute
 a wrapper. Jig reads installation metadata without executing the
-client during review. It retains the wrapped executable, ELF interpreter, and
+client during review.
+
+It retains the wrapped executable, ELF interpreter, and
 transitive shared libraries as individual regular files at their installation
-paths. Library resolution uses ELF RUNPATH/RPATH, `$ORIGIN`, the selected
-interpreter’s directory (including its canonical location), and supported Linux
-loader locations; it does not import ambient loader variables or whole runtime
-directories. Missing, malformed, project-selected, or unsupported dependencies
+paths. Library resolution uses ELF RUNPATH/RPATH, `$ORIGIN`, and supported Linux loader locations.
+It also uses the selected interpreter’s directory, including its canonical location. Jig excludes ambient loader variables and whole runtime directories.
+
+Missing, malformed, project-selected, or unsupported dependencies
 fail closed. Each executable's runtime dependency walk is bounded to 128 file
-destinations. Pi's matching manifest and themes remain beside its native
-executable and cannot be selected through the project tree. Bun's private loader
+destinations. Bun's private loader
 settings are removed before each native client starts, so its libraries use
 the reviewed installation's ABI.
 
@@ -505,16 +554,14 @@ Neither field enters the private bearer projection or supplies account authority
 Existing file, ownership, permission, size, expiry and account checks still apply.
 Unknown source fields are refused without disclosing their names or values.
 
-Native Codex's API-key path is Responses-compatible only; selecting
-`chat-completions` fails closed. Claude Code uses its Anthropic-compatible API
-path. `ANTHROPIC_API_KEY` selects API-key authentication;
+Native Codex's API-key path requires a Responses-compatible endpoint.
+Selecting `chat-completions` fails closed. Claude Code uses its Anthropic-compatible API
+path.
+
+`ANTHROPIC_API_KEY` selects API-key authentication.
 `ANTHROPIC_AUTH_TOKEN` selects bearer-token authentication, with the API-key
 channel explicitly blanked inside the client process. Supplying both nonempty
-credentials is ambiguous and fails closed. Pi delegates an API-key selection
-to the exact built-in provider named by `PI_PROVIDER`; Jig does not add an
-endpoint or provider registry. Pi
-subscription support is currently bounded to its `anthropic` and
-`openai-codex` providers. No native profile hard-codes a production model.
+credentials is ambiguous and fails closed. No native profile hard-codes a production model.
 
 Jig reads native credentials in trusted host code and gives the contained
 client only the bounded credential projection needed for one provider
@@ -528,37 +575,45 @@ The Flow remains in its ordinary network-isolated, keyless sandbox. Native ACP
 clients run in separate bounded scopes with inherited
 network access. Each native client starts in an empty work directory. The finite ACP
 peer advertises no filesystem, terminal, or MCP client capability, supplies no
-MCP servers, and denies permission requests. Claude and Pi additionally disable
-native tools and ambient extensions/skills through their fixed profiles. Codex
+MCP servers, and denies permission requests. Claude additionally disables
+native tools and ambient extensions/skills through its fixed profiles.
+
+Codex
 retains its constrained native tool environment: its pinned read-only ACP mode
 selects a no-network workspace policy and Jig refuses permission requests.
-Linux additionally supplies managed requirements forbidding full-access mode;
-rootless Mac execution does not mount that file at `/etc/codex`. Subscription
+Linux additionally supplies managed requirements forbidding full-access mode.
+Rootless Mac execution does not mount that file at `/etc/codex`.
+
+Subscription
 authentication uses a one-use in-memory login and ephemeral credential storage,
-so no subscription credential file is exposed to native tools. The
-editable Flow cannot change those profiles or request additional authority. Selected
-FLOW skills are rendered into the call instructions as bounded read-only text;
-they are not exposed as a client filesystem or native skill installation.
+so no subscription credential file is exposed to native tools.
+The editable Flow cannot change those profiles or request additional authority. Selected
+FLOW skills are rendered into the call instructions as bounded read-only text.
+This adds no client filesystem or native skill installation.
 
-On Intel macOS 14.4.1 (Darwin 23.4.0 build 23E224), the verified Codex profile
-also receives exact preference-service lookup and read-only access to the
-daemon/current-UID invalidation-counter pages required for configuration
-synchronization. It receives no permission to read or write host preference
-values. The pages contain counters, including change activity across domains;
-they do not contain preference dictionaries. Other scopes receive none of this
-access, and offline execution gains no network authority.
+On native ARM Macs, Codex selection and each native launch or restoration
+require a fresh authenticated preference observation outside the payload sandbox.
+The observer must refresh host state and refuse configured forced policy,
+unavailable synchronization and inherited sandbox uncertainty. It returns no
+preference values. It must retain its own deadline after caller loss, while the
+caller bounds and joins ordinary observation.
 
-A fresh trusted observation synchronizes `com.openai.codex` before selection
-and each native launch, including restoration. It checks the native
-`config_toml_base64` and `requirements_toml_base64` forced inputs plus forced
-keys in the public suite search list. Configured managed policy or unavailable
-observation refuses the contained profile with a value-free diagnostic.
-Ordinary nonforced preferences may exist and remain unreadable. This qualifies
-the observed absence of managed policy, not continuous enforcement of policy
-introduced after the check. Managed-policy consumption, other macOS profiles,
-and changed native preference interfaces require separate qualification.
-Rosetta and Apple Silicon are refused for this Codex path. The observer also
-refuses an inherited sandbox and has its own deadline even if the host exits.
+This establishes a prelaunch policy snapshot. It does not continuously monitor
+policy changes introduced after the check.
+
+Only the verified Codex profile may contact the exact preference services and
+read the bounded daemon/current-UID notification mappings. Preference-value
+reads and writes, unrelated IPC and broader shared-memory grants remain denied.
+Other scopes receive none of this access. No observation authorizes ignoring
+managed settings or changing operator policy.
+
+Mac release qualification requires genuine Codex session creation, containment,
+fencing and cleanup on macOS 15 and macOS 26. Unsupported refusal cannot count
+as successful startup. Offline placeholder credentials do not establish
+subscription authentication, endpoint availability or model execution.
+Actual canary absence does not establish private notification-page layout.
+Refusal under actual forced policy and expiry during a genuinely stalled
+framework call remain separate native qualification gaps.
 
 Native workers have ordinary inherited network access rather than
 endpoint-filtered egress; their exact trusted bytes and configuration, not a
@@ -573,20 +628,28 @@ verification.
 
 If the selected client, executable support, credential, or model is missing or
 invalid, SDK qualification records that native-grant target as unavailable.
-CLI review refuses the complete project before new approval or otherwise
-unchanged success on any observed typed selected ACP prerequisite, even when
-unrelated targets are ready. A known setup
-failure uses `PROJECT_ACP_<CLIENT>_<STAGE>`, with client `CODEX`,
-`CLAUDE` or `PI`. Stages distinguish `EXECUTABLE` discovery, `INSTALLATION`
-support, Codex `SANDBOX` support, `LOGIN` subscription authentication, `API`
-configuration and missing `MODEL` selection. Mac Codex also distinguishes
+CLI review refuses the complete project when an observed prerequisite fails for a selected native client.
+This refusal applies even when other targets are ready. A known setup
+failure uses `PROJECT_ACP_<CLIENT>_<STAGE>`, with client `CODEX` or `CLAUDE`.
+
+Stages distinguish executable discovery, installation, and Codex sandbox support.
+They also distinguish subscription login, API configuration, and missing model selection.
+These stages use `EXECUTABLE`, `INSTALLATION`, `SANDBOX`, `LOGIN`, `API`, and `MODEL` respectively.
+
+Review uses `LOCATION` for a client file targeting a sandbox-reserved path.
+It uses `MOUNT_CONFLICT` when Jig and the selected client require different
+files at the same sandbox path. Identical source and destination pairs can
+share a mount. Launch validates the composed file mounts before dispatch.
+
+Mac Codex also distinguishes
 unavailable `PREFERENCES` observation from unsupported `MANAGED_POLICY`.
 The CLI gives client-specific
 corrections without publishing raw exceptions or secret values. Unclassified
-failures remain `PROJECT_ACP_UNAVAILABLE`; the host does not guess their cause.
+failures remain `PROJECT_ACP_UNAVAILABLE`. The host does not guess their cause.
+
 A failed review preserves the earlier approved code and client together.
 A target without native requirements in that already admitted generation remains
-subject to normal Run admission/environment checks; its recipe does not depend
+subject to normal Run admission and environment checks. Its recipe does not depend
 on the Agent implementation.
 
 Codex `PROJECT_ACP_CODEX_LOGIN_LAYOUT` identifies unsupported subscription fields.

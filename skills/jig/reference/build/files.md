@@ -212,6 +212,10 @@ automatically.
 [Child file policy](../spec/project-policy.md#child-file-runs) owns exact
 mapping, artifact limits, lifecycle, and cleanup requirements.
 
+An [Offline Tool](../spec/offline-tool.md) grant uses the same held artifact
+handoff. The tool reads the supplied artifact and can return a new artifact for
+another Flow to inspect.
+
 ## Receive one packet
 
 Omit `--out` when a reviewed root target declares writable deliverables or
@@ -271,7 +275,7 @@ such as `blocked` can include useful files.
 
 Failed, invalid, or cancelled execution exports no partial scratch files.
 
-A [checkpoint-enabled Flow](https://jig.md/spec/run-checkpoint.md) can retain explicit
+A [checkpoint-enabled Flow](../spec/run-checkpoint.md) can retain explicit
 progress. After cleanup, Jig delivers its latest accepted checkpoint with the
 failed or lost execution status intact. The record identifies that checkpoint or
 keeps `checkpoint: null` when none was accepted. Without confirmed cleanup,
@@ -310,6 +314,9 @@ guarantee. Cancellation removes unfinished copy staging but does not retract a
 published packet. Connection loss can leave delivery unknown even when the
 packet exists. `JIG_REPORT_LIMIT` keeps the terminal on stdout and reports
 delivery separately on stderr.
+
+For successful Runs, the original Run ID can select a
+[new export of retained files](../spec/execution-client.md#export-a-local-run-packet).
 
 `--timeout` bounds execution, with a 30-second default. Capture, export, and
 cleanup have separate bounds.

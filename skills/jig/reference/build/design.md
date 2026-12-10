@@ -205,3 +205,59 @@ Judge the whole consumer task, including setup, configuration, invocation, and r
 Remove indirection that adds no useful capability or enforceable boundary.
 Keep boundaries that make the work understandable, replaceable, and accountable.
 When host or provider prerequisites are unavailable, report inspection separately from execution.
+
+### Change a conditional route
+
+For a request such as “call C instead of B when J holds,” locate the caller, slot, and check that decide the route.
+Use `jig inspect --flow` to find configured targets, distinct Bindings, and available powers.
+Focus with `jig inspect --flow <target>` to see the decision alongside other callers, entrypoints, and uses of the same method.
+Use `jig inspect --flow --all` for the complete project, including disconnected targets.
+
+For a change to one configured use, compare its Binding's settings and slots with a use that already takes the requested route.
+If an existing setting or slot selection gives the requested behavior, change it in that Binding.
+When the route must vary between calls through one configured use, read the caller's guard, dispatch, and return handling.
+Verify unresolved conditions, effects, and continuations in the source.
+Use source directly when the view cannot describe the relevant behavior.
+See [source behavior inspection](results.md#inspect-source-behavior) for the command and its coverage.
+
+When the caller needs a new slot, declare it with [`jig add-use`](contracts.md#declare-a-collaborator-in-an-existing-flow).
+Write the new conditional call and configure its target in source.
+
+Follow the selected route into its evidence consumers: result records, saved reports, live views, and application guidance.
+A correct dispatch change can leave these consumers describing the previous behavior.
+Distinguish an application policy choice from an actual child's returned decision.
+Matching the child's result shape does not establish that the child was invoked.
+
+Review the edited source before running the affected inputs.
+Assert the selected configured instance and the meaning of its result, rather than command success alone.
+Exercise the changed condition and relevant preserved alternatives, including explicit choices, automatic selection, and affected failure or cancellation paths.
+Report which alternatives were executed, which were inspected in source, and which remain unknown.
+
+For a runnable example, [test a scoped route](compose.md#test-a-scoped-route) with two approved Bindings in your regular test runner.
+
+
+### Give one caller slot its own child Binding
+
+When several callers share a Binding, use `jig specialize-slot` to give one caller a different child selection.
+Identify the caller Binding, its slot, and the child slot with `jig inspect --flow`.
+For example, an audit import can use a stricter validator while standard imports keep the original.
+This example starts with a retained approval.
+
+```sh
+jig specialize-slot binding:audit --slot import --as audit-import --select validate=binding:strict-validator
+jig check --diff
+```
+
+Jig copies the selected import Binding beside its original and changes its `validate` slot.
+It updates the audit caller's `import` slot to use that copy.
+If `jig.ts` lists Bindings in a literal array, Jig adds the new path to that array.
+
+Open the reported declaration paths to review the edit.
+Use [`jig check --diff`](results.md#check-working-composition) when the project has a retained approval.
+Check that the caller's `import` slot selects the new Binding.
+Confirm that the diff omits every other existing caller slot.
+Use `jig check` before the first approval.
+
+Run `jig review` separately before running the new configuration.
+Use ordinary source edits for computed or shared declarations and conditional call sites.
+See the [CLI contract](https://jig.md/spec/cli-experience.md#give-one-caller-slot-its-own-child-binding) for supported declaration shapes and interruption behavior.

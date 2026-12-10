@@ -9,20 +9,54 @@ People and software use the same task paths and exact contracts.
 Fetch focused pages for the task before loading the full documentation bundle.
 These public files require no account, API key, or JavaScript execution.
 
+## Find where to change a workflow
+
+`jig init` writes a root `AGENTS.md` for coding agents. For an existing project, add this guidance to its own `AGENTS.md`.
+Use the project's usual Jig command if it has a local launcher.
+
+> Read the nearest `AGENTS.md` for the files you edit. For a change within one
+> Flow, work from its source and tests.
+>
+> For a routing or shared Binding change, run `jig inspect --flow` from the
+> project root. Pass a known Flow file or Binding declaration by its relative
+> path. Find the caller, its slot, and the routes to preserve. Give a caller
+> its own Binding when it needs a different collaborator.
+>
+> Check configuration changes with `jig check` before review. Use
+> `jig check --diff` when a prior approval exists. After authorized review,
+> replay the changed and preserved routes with the same fixture. When routing
+> matters, verify the exact caller, slot, and target in the Run evidence.
+
+For application test recipes, see the [composition testing guide](build/compose.md#test-callers-in-your-application).
+
+For example, `jig inspect --flow flows/import/FLOW.ts` opens the configured use or lists the uses of that package.
+`jig inspect --flow bindings/code.ts` opens that exact Binding.
+Follow the relevant Binding declaration or [focused inspection](build/results.md#inspect-source-behavior) to the decision.
+The [kitchen shifts starter](build/compose.md#test-a-scoped-route) shows how to test the changed route and its neighbors.
+
 ## Install authoring skills
 
-For a new Jig project, install both authoring skills in your development Agent.
-Run these commands from the project directory:
+`jig init` from the published npm package writes both the Jig and FLOW skills under `.agents/skills/`.
+The generated `AGENTS.md` points to the bundled skills and related project guidance.
+An ordinary source build supplies the Jig skill and prints a warning about the missing FLOW skill.
+For method design and contracts, install the FLOW skill from your project directory.
 
 ```sh
 npx skills add jiggy/flow --skill flow
+```
+
+For a hand-authored project, also install the Jig skill.
+
+```sh
 npx skills add jiggy/jig --skill jig
 ```
+
+Run `npx skills update --project` to refresh installed project skills and `skills-lock.json`.
 
 | Skill | Use it for |
 | --- | --- |
 | FLOW | Portable method design, naming, decomposition, composition, and implementation. |
-| Jig | Project creation, local configuration, review, execution, and recovery. |
+| Jig | Finding the caller that controls a workflow route, comparing shared uses, and configuring, reviewing, or running a project. |
 
 Use both when building an application from reusable Flows.
 Use Jig's skill alone for host tasks that do not change methods.

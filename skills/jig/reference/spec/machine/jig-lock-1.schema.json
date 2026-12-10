@@ -5,8 +5,8 @@
   "type": "object",
   "properties": {
     "agentOverride": {
-      "enum": ["codex", "claude", "pi"],
-      "description": "Explicit review-only client selection that constructed every selected ACP policy. Jig requires at least one such policy and exact agreement. It is retained origin, never a default for future reviews or a Run-time overlay."
+      "enum": ["codex", "claude"],
+      "description": "Operator-selected native client for unpinned source grants only. At least one effective ACP policy must use this client. Explicitly pinned clients may differ. The choice never becomes an implicit future-review default or Run-time overlay."
     },
     "packages": {
       "type": "object",
@@ -382,6 +382,9 @@
                 "minLength": 1,
                 "maxLength": 64
               }
+            },
+            "optional": {
+              "type": "boolean"
             }
           },
           "required": ["id", "version", "digest"],
@@ -391,6 +394,40 @@
     },
     "grantPolicy": {
       "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "const": "tool" },
+            "executable": { "type": "string", "minLength": 1, "maxLength": 512 },
+            "runtimeRoots": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1, "maxLength": 255 },
+              "minItems": 1,
+              "maxItems": 8
+            },
+            "args": {
+              "type": "array",
+              "items": { "type": "string", "maxLength": 1024 },
+              "maxItems": 32
+            },
+            "environment": {
+              "type": "object",
+              "maxProperties": 16,
+              "additionalProperties": { "type": "string", "maxLength": 1024 }
+            },
+            "exitCodes": {
+              "type": "array",
+              "items": { "type": "integer", "minimum": 0, "maximum": 255 },
+              "minItems": 1,
+              "maxItems": 8
+            },
+            "timeoutMs": { "type": "integer", "minimum": 1000, "maximum": 60000 },
+            "outputBytes": { "type": "integer", "minimum": 4096, "maximum": 16777216 },
+            "nestedUserNamespaces": { "const": true }
+          },
+          "required": ["kind", "executable", "runtimeRoots"],
+          "additionalProperties": false
+        },
         {
           "type": "object",
           "properties": {
@@ -416,12 +453,23 @@
               "const": "acp"
             },
             "client": {
-              "enum": ["codex", "claude", "pi"]
+              "enum": ["codex", "claude"]
             },
             "model": {
               "type": "string",
               "minLength": 1,
               "maxLength": 256
+            },
+            "authProfile": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "reasoningEffort": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32,
+              "not": { "const": "default" }
             },
             "maxTurns": {
               "type": "integer",
