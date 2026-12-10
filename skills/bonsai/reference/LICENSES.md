@@ -12,7 +12,7 @@ authorized seller, effective source, and official releases.
 | Original Bonsai source, documentation, configuration, examples, first-party `skills/bonsai/`, website, and artwork | [Bread License 1.0](LICENSE.md), subject to the stated exceptions and generated-output permission |
 | GitHub Action adapter: exactly `action.yml` and `.github/action/run.ts` | [MIT](LICENSE-ACTION); this exception takes effect with the Bonsai adoption |
 | Bonsai presentation material embedded in generated HTML reports, and starter material emitted by `bonsai init` | The [additional generated-output permission](LICENSE.md#additional-permission-for-generated-outputs), alongside applicable third-party terms |
-| OpenRunde fonts in `src/report/assets/fonts/`, including encoded copies | SIL Open Font License 1.1; retained in [the report font notice](src/report/assets/fonts/OpenRunde-LICENSE.txt) and embedded in generated reports |
+| OpenRunde fonts in `src/report/assets/fonts/`, including encoded copies | SIL Open Font License 1.1; retained in [the report font notice](https://github.com/jiggy/bonsai/blob/main/src/report/assets/fonts/OpenRunde-LICENSE.txt) and embedded in generated reports |
 | OpenRunde fonts in the website | SIL Open Font License 1.1; retained in the [website font notice](https://github.com/jiggy/bonsai/blob/main/website/public/assets/fonts/OpenRunde-LICENSE.txt) |
 | Installed external development skills in `.agents/skills/` | Their original terms and notices, outside Bonsai's Bread adoption; `cli-style` declares CC BY-NC-ND 4.0 with its stated Agent Execution & MIT Code Grant |
 | External dependencies, including Bun, tsrs, TypeScript, Gherkin, and ignore | Their respective upstream terms; installed dependency notices remain authoritative |
@@ -46,7 +46,7 @@ modifications and instructions; do not rely only on a temporary upstream link.
 Bun runs the TypeScript sources directly. From the corresponding release
 source checkout, install with `bun install --frozen-lockfile --ignore-scripts`
 and invoke `bun src/cli.ts --help`; no Bonsai compilation is required.
-The [README](README.md#try-it) and [native installation guide](docs/native-prototype.md)
+The [README](README.md#try-it) and [native installation guide](native-prototype.md)
 describe runtime requirements and supported prebuilt dependency platforms.
 Keep the matching `package.json` and `bun.lock` with the source.
 

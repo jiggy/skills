@@ -6,6 +6,9 @@ implementation that fulfills them. Use TDD's red/green/refactor discipline to
 implement those rules. Executable Gherkin and failing assertions support that
 work; they do not establish that a specification describes the right behavior.
 
+For Bonsai itself, [the product use cases](https://github.com/jiggy/bonsai/blob/main/docs/product.md) explain the maintainer
+jobs and decisions behind the executable contracts.
+
 ## Discover the rule before choosing the test
 
 Start with the requester’s goal and existing product language. Identify who
@@ -54,7 +57,22 @@ the relevant `test/*.test.ts` integration, compiler, protocol, presentation, or
 performance tests. Both layers can exercise the real CLI. Neither layer is
 defined by its file extension or by whether it launches a subprocess.
 
-Bonsai nevertheless discovers executable contracts by the maintained `.feature`
+For an experiment, verify the obligations that apply across variants and any
+distinct product rule the trial is authorized to deliver. Reuse the same
+public action and observation when both variants fulfill the same promise.
+Keep assignment stability, exposure recording, event delivery, and cost
+enforcement under retries in technical tests unless the outcome itself is a
+reviewed stakeholder promise.
+
+For generated output, specify observable guarantees such as access control,
+required structure, or the user's recovery path when a spending limit is
+reached. Check those guarantees with controlled inputs. For quality that
+varies across outputs, version the prompt, model configuration, and evaluation
+fixtures. Use a supporting runner for repeatable evaluations of recorded
+outputs and a separately budgeted workflow for live evaluations.
+[Supporting verification](verification.md)
+
+Bonsai discovers executable contracts by the maintained `.feature`
 extension, not by directory name. Moving a technical `.feature` file into `test/`
 still makes it count. Keep technical cases as test-source data or generate them
 inside disposable consuming projects; the maintained technical tests and their
@@ -75,13 +93,13 @@ Lower-level tests add confidence and can inherit established production ancestry
 they cannot justify otherwise unsupported production code. All maintained files,
 including technical tests, specification support, and documentation, stay charged.
 
-The current engine counts literal action names paired with normalized response
-selectors. It does not recognize stakeholder significance, equivalent meanings,
-or technical proof artifacts. Eligibility is a human review obligation, not an
-implemented semantic counter. Review every added pair against its product rule.
-Use canonical public actions and established domain observations; do not create
-headroom through helper aliases, backend metadata, or renamed copies of reports.
-There is no second capability ledger or per-feature grant.
+The engine counts literal action names paired with normalized response
+selectors. In enforce mode the counted set comes from scenarios that match the
+reviewed intent plan and reach a live commitment. Reviewers establish that the
+scenario matters to the stakeholder and that rewritten examples preserve the
+promise. Review every added pair against its product rule. Use canonical public
+actions and established domain observations. The same global ceiling applies
+when multiple commitments need the same action and observation. [Scope approval](adoption.md#authorize-product-scope)
 
 Moving implementation assertions out of features may reduce the measured surface
 and allowance even when every regression is preserved. Report that effect
@@ -145,7 +163,56 @@ It maps Given context into action input and keeps each declared consequence as
 an independent observation; arbitrary Cucumber callbacks remain unsupported.
 The three examples above retain one `place-order`/`status` pair and every concrete
 obligation. Existing contracts need no migration. See
-[adoption](https://github.com/jiggy/bonsai/blob/main/docs/adoption.md) for setup.
+[adoption](adoption.md) for setup.
+
+## Show what a reschedule changes
+
+A reminder shows the customer their current appointment time. When they
+choose a replacement, they need to understand which booking changes
+before committing. If the confirmation reply is lost, they need to know which
+appointment is booked before trying again. Turn these decisions from the
+[experience walkthrough](workflow.md#shape-the-user-experience) into
+observable examples.
+
+```gherkin
+Feature: Reschedule a confirmed appointment
+  Scenario: Review the replacement before confirming
+    Given my appointment is Thursday at 10:00
+    When I review a replacement for Friday at 14:00
+    Then I see my current appointment and the proposed time together
+    And I am told that confirming replaces Thursday at 10:00 with Friday at 14:00
+
+  Scenario Outline: Resolve a lost reply before offering a retry
+    Given I confirmed a move from Thursday at 10:00 to Friday at 14:00 and the reply was lost
+    When the application is checking the result with the booking service
+    Then I see that the change is being checked
+    And I cannot submit the change again
+    When the booking service confirms <result>
+    Then I see <booked time> as my booked appointment
+    And <next action>
+    Examples:
+      | result                   | booked time       | next action                       |
+      | the move was saved       | Friday at 14:00   | I can return without reconfirming |
+      | the move was not applied | Thursday at 10:00 | I can retry the change            |
+```
+
+In the recovery example, the service confirms the outcome of the original
+request. Seeing the old slot while that request is still pending leaves its
+outcome unknown. Arrange the lost reply in test support and observe the actual
+booked time and available actions through the product. Replay and duplicate
+request handling can have their own technical regressions.
+
+Connect these stakeholder examples to your application's public actions and
+observations. Use Bonsai's invocation and response steps or the
+[literal domain-step adapter](https://github.com/jiggy/bonsai/blob/main/docs/integrations.md) where the supported boundary
+exposes those outcomes. Exercise the assembled interaction in the project's
+UI suite when that is where the outcomes are observable.
+[Supporting runners](verification.md) can supply compatible execution evidence.
+
+When comparing two presentations, keep the same promises and canonical
+action–observation pairs across variants. Observe whether customers understand
+the consequence or feel confident after recovery through user research or a
+bounded trial.
 
 ## Implement and verify the agreed rule
 
@@ -209,6 +276,7 @@ Technical tests preserve the detailed proofs beside the relevant implementation.
 | Native Python and Rust adoption | `features/adoption-python.feature`, `features/adoption-rust.feature` |
 | Surface deduplication, budget boundaries, and full retained cost | `features/accounting.feature` |
 | Production/test ancestry and effective policy scope | `features/ancestry.feature` |
+| Approved product scope, ongoing obligations, and temporary trials | `features/authorize-scope.feature` |
 | Domain requirements and selected named-route ancestry | `features/integrations.feature` |
 | Required execution, freshness, deadlines, and cancellation | `features/evidence.feature` |
 | Safe initialization and project/configuration handling | `features/project.feature` |
