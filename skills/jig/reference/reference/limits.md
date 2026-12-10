@@ -167,7 +167,8 @@ Binding-retained reads and per-run attachments share the invocation input allowa
 | Setting or bound | Value | Control |
 | --- | --- | --- |
 | Invocation input / artifact input / output content | 64 MiB (67,108,864 bytes) / 16 MiB (16,777,216 bytes) / 16 MiB (16,777,216 bytes) | Fixed |
-| Files / tree entries | 64 / 256 | Fixed |
+| Files / tree entries per input or output capture | 64 / 256 | Fixed |
+| Delivered packet files / file content | 1,024 / 16 MiB (16,777,216 bytes) | Fixed |
 | Relative path depth / length | 16 components / 512 UTF-8 bytes | Fixed |
 | Input capture / file delivery deadline | 10 seconds / 20 seconds | Fixed |
 
@@ -238,11 +239,13 @@ Each live snapshot carries one complete admitted composition or an explicit unav
 
 | Setting or bound | Value | Control |
 | --- | --- | --- |
+| Flow context selected targets / connections | 256 / 1024 | Fixed |
+| Flow context inline value | 4 KiB (4,096 bytes) | Fixed |
 | Components per composition | 256 | Fixed |
 | Connections per composition | 1,024 | Fixed |
 | Encoded composition | 256 KiB (262,144 bytes) | Fixed |
 
-Policy owners: [`packages/display-model/src/types.ts`](https://github.com/jiggy/jig/blob/main/packages/display-model/src/types.ts).
+Policy owners: [`packages/display-model/src/types.ts`](https://github.com/jiggy/jig/blob/main/packages/display-model/src/types.ts), [`internal/inspection-policy.ts`](https://github.com/jiggy/jig/blob/main/packages/jig/src/internal/inspection-policy.ts).
 
 ## Explore before execution
 
@@ -257,7 +260,7 @@ Fixed exploration bounds retain complete approved configuration and bounded laun
 | Remembered request identities per session | 128 | Fixed |
 | Concurrent HTTP requests / project responses | 8 / 2 | Fixed |
 | Request body read allowance | 10 seconds | Fixed |
-| Private child handoff event | 2 KiB (2,048 bytes) | Fixed |
+| Private child handoff event | 16 KiB (16,384 bytes) | Fixed |
 
 Policy owners: [`packages/display-model/src/types.ts`](https://github.com/jiggy/jig/blob/main/packages/display-model/src/types.ts), [`cli-explore-policy.ts`](https://github.com/jiggy/jig/blob/main/packages/jig/src/cli-explore-policy.ts).
 
@@ -283,6 +286,10 @@ The byte and file settings cover each production preparation, including assembly
 They do not change source capture, evaluation output, alias layout, aggregate review content, deadlines, or artifact storage.
 Reused admitted packages consume none of the new-preparation count or aggregate output allowance.
 
+Within one review, several Flow selectors can share a newly prepared capture.
+Its files count once toward the aggregate limit. Each selector's retained
+execution layout counts separately.
+
 The captured package store retains evidence from declined and superseded
 reviews. It performs no implicit garbage collection and offers no selective
 reclamation command. State deletion is not a capacity-recovery instruction.
@@ -300,5 +307,5 @@ See [mounted workspace roots](../build/dependencies.md#separately-mounted-worksp
 for selection and diagnosis.
 
 For resource setup, see [Agent settings](../build/agents.md), [HTTP access](../build/http.md),
-[files](../build/files.md), and [checkpoints](https://jig.md/spec/run-checkpoint.md). Terminal and
+[files](../build/files.md), and [checkpoints](../spec/run-checkpoint.md). Terminal and
 installation preferences belong in [Settings and configuration](configuration.md).
