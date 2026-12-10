@@ -3,11 +3,11 @@
   "sources": {
     "bonsai": {
       "repository": "jiggy/bonsai",
-      "revision": "923fef3196b85cc744817a1344970047adba60a0"
+      "revision": "79d456ac8256a5ca1938b647e31fb7585f6d2a53"
     },
     "experience-design": {
       "repository": "jiggy/bonsai",
-      "revision": "923fef3196b85cc744817a1344970047adba60a0"
+      "revision": "79d456ac8256a5ca1938b647e31fb7585f6d2a53"
     },
     "flow": {
       "repository": "jiggy/flow",
@@ -19,7 +19,7 @@
     },
     "sley": {
       "repository": "jiggy/sley",
-      "revision": "6fdc33f8148756673f43624b20ff3754e194cc1b"
+      "revision": "dba999a5a2ccee287bcb579509aa004416baad6f"
     }
   }
 }
