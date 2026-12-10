@@ -5,13 +5,14 @@ import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { syncSkills } from '../scripts/build.mjs'
 
-const names = ['bonsai', 'flow', 'jig', 'sley']
+const names = ['bonsai', 'experience-design', 'flow', 'jig', 'sley']
+const owner = name => name === 'experience-design' ? 'bonsai' : name
 
 async function fixture(t) {
   const root = await mkdtemp(join(tmpdir(), 'skill-mirror-'))
   t.after(() => rm(root, { recursive: true, force: true }))
   const config = { version: 2, skills: Object.fromEntries(names.map(name => [name,
-    { repository: 'jiggy/' + name, ref: 'main', path: 'skills/' + name }])) }
+    { repository: 'jiggy/' + owner(name), ref: 'main', path: 'skills/' + name }])) }
   const put = async (path, content) => {
     const target = join(root, path)
     await mkdir(dirname(target), { recursive: true })
@@ -20,7 +21,7 @@ async function fixture(t) {
   }
   await put('sources.json', JSON.stringify(config))
   for (const name of names) {
-    const dir = '.sources/' + name + '/skills/' + name
+    const dir = '.sources/' + owner(name) + '/skills/' + name
     await put(dir + '/SKILL.md', '---\nname: ' + name + '\ndescription: >\n  Useful guidance\n---\n[Guide](reference/guide.md)\n\n```md\n[Example](not-a-file.md)\n```\n')
     await put(dir + '/reference/guide.md', '# Guide\n')
     await put(dir + '/LICENSE', 'License notice\n')
@@ -32,10 +33,10 @@ async function fixture(t) {
 
 test('copies complete bundles byte for byte, including executable mode; check is idempotent', async t => {
   const { root } = await fixture(t)
-  assert.equal((await syncSkills({ root })).length, 20)
+  assert.equal((await syncSkills({ root })).length, 25)
   for (const name of names) {
     for (const path of ['SKILL.md','reference/guide.md','LICENSE','assets/blob.bin','scripts/example.sh'])
-      assert.deepEqual(await readFile(join(root,'skills',name,path)), await readFile(join(root,'.sources',name,'skills',name,path)))
+      assert.deepEqual(await readFile(join(root,'skills',name,path)), await readFile(join(root,'.sources',owner(name),'skills',name,path)))
     assert.equal((await stat(join(root,'skills',name,'scripts/example.sh'))).mode & 0o111, 0o111)
   }
   assert.deepEqual(await syncSkills({ root, check: true }), [])

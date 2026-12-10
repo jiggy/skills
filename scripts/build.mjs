@@ -22,7 +22,7 @@ export async function syncSkills({ root, sourcesRoot = join(root, '.sources'), c
   catch (error) { if (error.code !== 'ENOENT') throw error }
   const plans = [], changes = []
   for (const [name, source] of Object.entries(manifest.skills).sort()) {
-    const sourceRoot = join(sourcesRoot, name)
+    const sourceRoot = join(sourcesRoot, source.repository.split('/')[1])
     await realDirectory(sourceRoot)
     await realDirectory(join(sourceRoot, 'skills'))
     const files = await inventory(join(sourceRoot, source.path))

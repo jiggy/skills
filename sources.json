@@ -6,6 +6,11 @@
       "ref": "main",
       "path": "skills/bonsai"
     },
+    "experience-design": {
+      "repository": "jiggy/bonsai",
+      "ref": "main",
+      "path": "skills/experience-design"
+    },
     "flow": {
       "repository": "jiggy/flow",
       "ref": "main",

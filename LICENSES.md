@@ -7,6 +7,7 @@ Central tooling, tests, workflows, metadata and original central documentation a
 | Bundle | Governing source notices |
 | --- | --- |
 | Bonsai | [Bread adoption and license](skills/bonsai/reference/LICENSE.md), [scope](skills/bonsai/reference/LICENSES.md), [pricing](skills/bonsai/reference/PRICING.md) |
+| Experience design | [Existing first-party Bonsai terms](skills/experience-design/reference/LICENSE.md), [scope](skills/experience-design/reference/LICENSES.md), [pricing](skills/experience-design/reference/PRICING.md) |
 | FLOW | [Scope](skills/flow/reference/LICENSES.md), [specification notices](skills/flow/reference/Notices.md), bundled MPL, CC BY, Community Specification and Apache instruments |
 | Jig | [Bread adoption and license](skills/jig/reference/LICENSE.md), [scope](skills/jig/reference/LICENSES.md), [pricing](skills/jig/reference/PRICING.md), bundled license instruments |
 | Sley | [MPL-2.0](skills/sley/LICENSE) |
