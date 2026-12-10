@@ -80,7 +80,7 @@ test('refresh serializes trusted main rebuilds and ignores dispatch payloads', a
   for (const step of steps.slice(0, -1)) assert.equal(step.env?.GH_TOKEN, undefined)
   const publish = steps.at(-1)
   assert.equal(publish.env.GH_TOKEN, '${{ github.token }}')
-  assert.ok(publish.run.includes("git add -- sources.lock.json ':(glob)skills/*/reference/**'"))
+  assert.ok(publish.run.includes("git add -- sources.lock.json ':(glob)skills/**'"))
   assert.ok(publish.run.includes('commit --signoff'))
   assert.ok(publish.run.includes('git push origin HEAD:refs/heads/main'))
   assert.doesNotMatch(publish.run, /--force|git rebase/)
@@ -142,7 +142,7 @@ gh() {
 }
 
 test('source main notifications post JSON to the fixed skills endpoint', async (t) => {
-  for (const repository of ['jiggy/bonsai', 'jiggy/flow', 'jiggy/jig']) {
+  for (const repository of ['jiggy/bonsai', 'jiggy/flow', 'jiggy/jig', 'jiggy/sley']) {
     const result = await notify(t, { repository })
     assert.equal(result.status, 0, result.stderr)
     assert.deepEqual((await readFile(result.args, 'utf8')).split('\0').slice(0, -1), [
@@ -221,13 +221,13 @@ gh() { printf 'authenticate\n' >> "$MOCK_CALLS"; }
   return { ...result, calls: await readFile(calls, 'utf8'), summary: await readFile(summary, 'utf8') }
 }
 
-test('publication permits only source locks and generated references', async (t) => {
-  const permitted = await publish(t, ['sources.lock.json', 'skills/flow/reference/guide/design.md'])
+test('publication permits only source locks and approved generated bundles', async (t) => {
+  const permitted = await publish(t, ['sources.lock.json', 'skills/flow/reference/guide/design.md', 'skills/flow/SKILL.md'])
   assert.equal(permitted.status, 0, permitted.stderr)
   assert.equal(permitted.calls, 'stage\ncommit\nauthenticate\npush\n')
   assert.match(permitted.summary, /Published refreshed/)
 
-  for (const path of ['README.md', 'skills/flow/SKILL.md', 'skills/flow/extra/reference/file.md']) {
+  for (const path of ['README.md', 'skills/unapproved/SKILL.md', 'scripts/build.mjs']) {
     const refused = await publish(t, ['sources.lock.json', path])
     assert.notEqual(refused.status, 0)
     assert.equal(refused.calls, 'stage\n')
@@ -245,4 +245,15 @@ test('unchanged references do not commit and concurrent main changes cannot forc
   assert.notEqual(raced.status, 0)
   assert.equal(raced.calls, 'stage\ncommit\nauthenticate\npush\n')
   assert.equal(raced.summary, '')
+})
+
+
+test('shared validation executes only the pinned action tooling against a named bundle', async () => {
+  const action = parse(await readFile(new URL('../.github/actions/validate-skill/action.yml', import.meta.url), 'utf8'))
+  assert.equal(action.runs.using, 'composite')
+  const step = action.runs.steps[0]
+  assert.equal(step.env.SKILL_NAME, '${{ inputs.name }}')
+  assert.match(step.run, /npm ci --ignore-scripts --prefix "\$tooling"/)
+  assert.match(step.run, /node "\$tooling\/scripts\/validate\.mjs"/)
+  assert.doesNotMatch(step.run, /secrets\.|GH_TOKEN|git push|\$\{\{/)
 })

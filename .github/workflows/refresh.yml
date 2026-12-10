@@ -42,21 +42,21 @@ jobs:
       - run: npm test
       - name: Rebuild from current source main revisions
         run: npm run refresh
-      - name: Verify the rebuilt references
+      - name: Verify the rebuilt bundles
         run: npm run check
-      - name: Commit generated references
+      - name: Commit generated bundles
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          git add -- sources.lock.json ':(glob)skills/*/reference/**'
+          git add -- sources.lock.json ':(glob)skills/**'
           if git diff --cached --quiet; then
-            echo "Source revisions and generated references are current." >> "$GITHUB_STEP_SUMMARY"
+            echo "Source revisions and generated bundles are current." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           git diff --cached --name-only -z | while IFS= read -r -d '' path; do
-            if [[ "$path" != sources.lock.json && ! "$path" =~ ^skills/[^/]+/reference/.+ ]]; then
+            if [[ "$path" != sources.lock.json && ! "$path" =~ ^skills/(bonsai|flow|jig|sley)/.+ ]]; then
               echo "::error::Refusing to publish unrelated staged path: $path" >&2
               exit 1
             fi
@@ -66,4 +66,4 @@ jobs:
             commit --signoff -m "chore: refresh skills from source main branches"
           gh auth setup-git
           git push origin HEAD:refs/heads/main
-          echo "Published refreshed source revisions and skill references." >> "$GITHUB_STEP_SUMMARY"
+          echo "Published refreshed source revisions and skill bundles." >> "$GITHUB_STEP_SUMMARY"

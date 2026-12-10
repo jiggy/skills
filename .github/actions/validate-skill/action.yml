@@ -1,0 +1,20 @@
+name: Validate portable skill
+description: Validate one canonical public skill directory using Jiggy's shared checks
+inputs:
+  name:
+    description: Skill directory name below skills/
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Validate skill
+      shell: bash
+      env:
+        SKILL_NAME: ${{ inputs.name }}
+      run: |
+        set -euo pipefail
+        [[ "$SKILL_NAME" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]
+        test ! -L "$GITHUB_WORKSPACE/skills"
+        tooling="$GITHUB_ACTION_PATH/../../.."
+        npm ci --ignore-scripts --prefix "$tooling"
+        node "$tooling/scripts/validate.mjs" "$GITHUB_WORKSPACE/skills/$SKILL_NAME"

@@ -20,8 +20,8 @@ jobs:
         run: |
           set -euo pipefail
           case "$SOURCE_REPOSITORY:$SOURCE_REF" in
-            jiggy/bonsai:refs/heads/main|jiggy/flow:refs/heads/main|jiggy/jig:refs/heads/main) ;;
-            *) echo "::error::Only Bonsai, FLOW, and Jig main branches may request a skill refresh." >&2; exit 1 ;;
+            jiggy/bonsai:refs/heads/main|jiggy/flow:refs/heads/main|jiggy/jig:refs/heads/main|jiggy/sley:refs/heads/main) ;;
+            *) echo "::error::Only Bonsai, FLOW, Jig, and Sley main branches may request a skill refresh." >&2; exit 1 ;;
           esac
           if [[ ! "$SOURCE_SHA" =~ ^[a-f0-9]{40}$ ]]; then
             echo "::error::The source revision must be a full commit SHA." >&2
