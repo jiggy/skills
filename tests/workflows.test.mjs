@@ -52,6 +52,7 @@ test('workflows pin Actions and keep pull requests outside publication authority
     'npm test',
     'npm run sources',
     'npm run check',
+    'bash scripts/test-installation.sh',
   ])
   assert.doesNotMatch(JSON.stringify(ci), /secrets\.|GH_TOKEN|git push|npm run refresh/)
 })

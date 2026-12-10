@@ -39,7 +39,7 @@ npm run check
 
 The central hourly and manual refresh needs no cross-repository secret. The optional [reusable notifier](.github/workflows/notify.yml) can request an immediate refresh with a fine-grained token scoped to jiggy/skills Contents: write. Pin callers to a reviewed full commit. Dispatch payloads cannot select sources or commands.
 
-Only a successful validated refresh publishes a new snapshot; failures leave the published revision unchanged. Fix invalid inputs upstream. Removing a skill from the catalog requires a reviewed change, including removal of its old generated directory. Match the guidance with the installed product version.
+Read-only CI also exercises the pinned skills CLI against the catalog and each locked owner checkout, comparing installed directories. Only a successful validated refresh publishes a new snapshot; failures leave the published revision unchanged. Fix invalid inputs upstream. Removing a skill from the catalog requires a reviewed change, including removal of its old generated directory. Match the guidance with the installed product version.
 
 ## Shared validation
 
