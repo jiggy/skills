@@ -14,9 +14,11 @@ Use the [adoption guide](adoption.md) for your first project, the [CLI reference
 | `bonsai init` | Create local configuration and any missing contract starters |
 | `bonsai check` | Check required behavior, ancestry, and retained size |
 | `bonsai explain <target>` | Show ancestry and relationships without running handlers |
-| `bonsai explain objective <id>` | Look up earlier experiments by their shared outcome |
+| `bonsai explain objective <id>` | Look up current commitments and earlier experiments by their shared outcome |
+| `bonsai explain --scope-plan <isolated\|serial> --intent-base <revision>` | Compare the exact scenario plan with the reviewed base |
 | `bonsai impact <commitment>` | Preview withdrawal, including declared dependents, rollout flag references, and shared behavior |
 | `bonsai config show` | Inspect effective configuration and its origin |
+| `bonsai history <report-or-checkpoint>...` | Save observed accounting and compare a proposed policy |
 | `bonsai completion <shell>` | Generate bash, zsh, fish, or PowerShell completions |
 | `bonsai help [command]` | Show help, or capabilities with `--json` |
 | `bonsai version` | Show the installed version |
@@ -51,7 +53,10 @@ Fonts and interactions are embedded; opening it needs no server or network acces
 
 A rejected or incomplete check still produces its report after an evaluated
 snapshot is available. Setup errors before that point retain the ordinary error
-output. The HTML uses the same decision and collected facts; it does not run
+output. An incomplete report labels its budget quantities as provisional and
+shows the recorded blocker beside the next action. A size-only rejection leads
+to the retained inventory for review. The HTML uses the same decision and
+collected facts; it does not run
 handlers or analysis again, infer runtime coverage, or earn additional allowance.
 Missing or mismatched evidence stays unavailable, and partial source facts remain
 explicit. Supporting runner and structural facts stay separate from specification
@@ -119,7 +124,8 @@ configuration. Existing bindings and contracts are preserved.
 `--root`, `--base`, and `--policy` override `BONSAI_ROOT`, `BONSAI_BASE`, and
 `BONSAI_POLICY`, respectively. The default root is the current directory; base and
 policy overrides are unset. An empty environment override is an input error.
-`config show --json` includes each value's origin. Project configuration stays in
+`config show --json` includes each value's origin. Human and plain output render
+structured policy settings as compact JSON. Project configuration stays in
 `bonsai.json` and accepts JSON comments. There are no user/system configuration
 files, persistent CLI state, telemetry, external network calls, or automatic updates.
 
@@ -133,6 +139,10 @@ They do not reread candidate `.gitignore` files or discover new project boundari
 Changing a candidate ignore file or adding a nested `bonsai.json` therefore cannot
 hide source from an established base inventory. Configurations without `exclude`
 continue to measure every file under their declared maintained paths.
+
+TypeScript projects can declare literal method and path actions with `httpRoutes`
+in the effective configuration. The route file, method, and maintained action
+bridge must agree. [File-based HTTP routes](https://github.com/jiggy/bonsai/blob/main/docs/integrations.md#connect-a-literal-file-based-http-route)
 
 `NO_COLOR`, `BONSAI_NO_COLOR`, `TERM=dumb`, and `--no-color` disable ANSI styling,
 even with `FORCE_COLOR`. Otherwise `FORCE_COLOR=1` enables color, while
@@ -248,7 +258,9 @@ commitment uses one entry under `--limit`. It shows the UTC assessment date
 and selects decisions ahead of pending details. Commitments with the same
 declared objective appear together under its outcome and metric reference.
 The group includes pending experiments, with recorded inconclusive evidence
-and any limits. Its next command looks up past experiments for that objective.
+and any limits. Its next command looks up current commitments and past experiments
+for that objective. Check JSON includes the complete advisory `productReview`
+projection whenever effective intent is configured, independently of `--limit`.
 For experimental commitments, an optional `bet.guardrail` shows an operational
 status, summary, and source alongside the product finding. A breach or
 inconclusive guardrail prompts a review before the maintainer decides what to
@@ -270,17 +282,27 @@ recorded finding, source, and limitations. Evidence references point to the
 decision record, where the maintainer's reasons and the original measurements
 belong. The lookup works after the trial's code, contracts, and flag are gone.
 
-History is advisory. The lookup reads configuration without analyzing source,
-running scenarios, or fetching evidence. An objective with no recorded past
-experiments returns an empty result and exits 0. An unknown objective exits
-4 and points to the effective configuration. Human output obeys `--limit`.
+The lookup reads configuration without analyzing source, running scenarios, or
+fetching evidence. An objective with no linked records returns empty history
+and exits 0. An unknown objective exits 4 and points to the effective
+configuration. Human output obeys `--limit`.
 Human and JSON output include any saved operational guardrail with its status,
-summary, and source. JSON returns the objective and complete `experiments` array.
+summary, and source. JSON returns the objective, complete `experiments` array,
+and `linkedCommitments` when current experimental or retiring commitments exist.
 Plain output uses
 `objective` records with ID, outcome, and metric, then `experiment` records
 with ID, state, title, hypothesis, review, evidence status, source, and
 limitations. Text columns use JSON string escaping within each tab-separated
 record.
+
+Use `bonsai explain --scope-plan isolated --intent-base origin/main --json`
+to inspect the exact compiled scenario change. Choose `serial` for the
+`check --serial` profile. The command analyzes current source and compiles the
+base's historical contracts from Git without running handlers or writing a
+report. It exits 2 for incomplete inputs and exits 0 after a complete comparison,
+including when it finds changes. The JSON includes before and after fingerprints,
+removed and added occurrences with their ordered steps, and serial order
+changes. Use the existing protected review to authorize an update to the plan.
 
 The withdrawal preview shows any recorded migration plan alongside the
 active obligation. It lists live commitments whose `bet.dependsOn` directly
@@ -455,6 +477,96 @@ input with zero retained tokens. Include bindings with executable setup or
 other declarations in `maintained`. Python and Rust bindings require inventory
 membership.
 
+### Review retained cost
+
+`maintained` and `exclude` define the governed project scope. A complete check
+covers that configured inventory. A repository or npm package can also contain
+independently maintained demonstrations, releases, or other deliverables.
+Document their boundaries in the project. Account for an example in its actual
+implementation or required verification role when the project depends on it.
+
+Checks always report raw lexical tokens. Projects can separately review a
+`policy.retainedCost` profile to use weighted cost units for the same global
+allowance. This example shows the syntax with illustrative weights:
+
+```json
+{
+  "model": "weighted-v1",
+  "weights": { "instructions": 1500, "content": 250 },
+  "copies": { "guide-copy.md": "guide.md" }
+}
+```
+
+Weights are thousandths of a cost unit per token. Implementation, executable
+verification, contracts, configuration, CSS, and unclassified files use 1000.
+Recognized governing files such as `AGENTS.md` and `SKILL.md` use the reviewed
+instruction weight above 1000. Markdown and recognized static media use a
+content weight from 1 to 999. Executable files take the implementation role
+regardless of their name. The inventory lists governing instruction files and
+their containing scopes. This describes placement, since actual loading depends
+on the agent and task. Add the weighted amounts and round up once.
+
+A reviewed `copies` entry covers a byte-identical, maintained Markdown copy.
+Both paths remain in inventory and fingerprints. The canonical source must
+carry the authored charge. The checker verifies direct byte identity and blocks
+acceptance on a mismatched copy. Generated files with their own content,
+including link-rewritten references, carry their ordinary charge. Instruction
+files and copy chains are ineligible.
+
+`weighted-v2` uses protected exact Markdown paths in `roles.instructions`
+and `roles.content`. Only eligible declared files receive those weights.
+Unclassified files and required verification stay at full weight. Copies
+require eligible declared content and the same direct-byte proof.
+
+For weighted checks, `decision.retained` remains raw tokens and
+`decision.retainedCost.units` is the weighted total. `decision.allowanceUnit`
+identifies the unit of the ceiling and required reduction. Plain checks append
+a tagged `retained-cost` row for a weighted policy. Check JSON includes the
+evaluator's `decision.retainedMeasurement` when available. It records the
+model, raw totals, per-file roles and charges in thousandths, and canonical
+digest for each verified copy. Per-file graphs stay in raw tokens. The Git
+base or an explicit reviewed policy supplies the active profile.
+
+When a capability carries disproportionate cost, distinguish inherent
+difficulty, avoidable implementation burden, extra scope, and measurement
+distortion. Look for an equivalent simpler implementation or make a reviewed
+product trade-off. Keep verified obligations and canonical observations intact.
+Attribute cost to responsibilities for diagnosis under the one global allowance.
+
+### Save checkpoints and compare a policy
+
+Save actual reports at meaningful points such as accepted revisions, releases,
+and scope or policy decisions. Archive compact checkpoints in an existing
+maintainer-controlled location that outlives temporary CI artifacts:
+
+```sh
+bonsai check --no-report --json > root-check.json
+bonsai history root-check.json --revision "$REVISION" --json > checkpoint.json
+bonsai history baseline.json checkpoint.json --policy proposed-bonsai.json --json
+bonsai history baseline.json checkpoint.json --budget proposed-budget.json --json
+```
+
+Use `--revision` when the report already has a known association with that full
+Git commit, such as a hosted checkout artifact. The checkpoint stores that
+label, the measured fingerprint, and a digest of the saved report. It also
+records scope and policy identities, raw role totals, copy evidence, observed
+verdict, authorization surface, feedback, and verification completeness.
+Store the actual report separately when deeper investigation may be useful.
+
+Replay uses the supplied checkpoints in order. With `--policy`, full-config
+replay requires matching non-budget configuration. With `--budget`, replay
+uses the four ceiling coefficients and optional `retainedCost` against each
+record's own measured surface and inventory. Pick one replay input. History
+reports projected budget fit beside the observed verdict. Acquire a fresh
+measurement when reported facts are missing or the fixed rules differ. Older
+reports still provide the observed verdict even if they lack replay inputs.
+An archived reclassification supplies the missing inventory only after its
+archived bytes and lexical counts match the original report.
+Compare cost changes on compatible measurements and distinguish changes in surface, allowance,
+weighting, and actual inventory. Use representative checkpoints to propose
+tighter or looser limits through the existing protected policy review.
+[Retained history](https://github.com/jiggy/bonsai/blob/main/docs/retained-history.md)
+
 ### Optional control-flow nesting limit
 
 A team can enforce a reviewed nesting limit independently of retained-token cost.
@@ -611,7 +723,7 @@ for exact supported formats, runtime requirements, limits, and configuration.
 
 ## Limits and next steps
 
-This is a static ancestry approximation. Classes and function bodies are atomic; Bonsai does not yet prove necessity of individual methods or statements. References establish eligibility, not actual use or minimality. HTTP routes, queues, dependency injection, computed dispatch, general asset reads, and dynamically accessed module exports need adapters. Literal dynamic imports support statically selected named exports, including named destructuring within functions. General computed module paths and computed namespace selections remain incomplete; this is not comprehensive detection of dynamic behavior. Use straightforward named handlers for this release.
+This is a static ancestry approximation. Classes and function bodies are atomic; Bonsai does not yet prove necessity of individual methods or statements. References establish eligibility, not actual use or minimality. Framework dispatch, queues, dependency injection, general asset reads, and dynamically accessed module exports need adapters. Literal dynamic imports support statically selected named exports, including named destructuring within functions. General computed module paths and computed namespace selections remain incomplete; this is not comprehensive detection of dynamic behavior. Use straightforward named handlers for this release.
 
 Bonsai's internal binding-loader adapter recognizes the exact collector pattern
 that imports a validated project target. Before importing, it checks the selected
