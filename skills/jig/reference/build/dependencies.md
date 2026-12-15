@@ -56,13 +56,12 @@ await handle(run => {
 ### 3. Review and run
 
 ```sh
-jig review
 jig run flow:flows/escape --input '"<note>"'
 ```
 
-Review may fetch the locked packages. It disables installation scripts and asks
-for approval before execution. Run uses the approved copy without fetching or
-installing packages.
+The first interactive run reviews the project and may fetch locked packages.
+Review disables installation scripts and asks for approval before execution.
+Execution uses the approved copy without fetching or installing packages.
 
 ### 4. Check the result
 
@@ -74,19 +73,18 @@ If review cannot prepare dependencies, use [dependency troubleshooting](../refer
 
 ## Fresh resolution and network access
 
-When no lock exists, the operator can permit fresh resolution for this review:
+When fresh resolution needs permission, interactive `jig run` asks once for the review before contacting the network.
+Use the explicit flag for standalone review, which warns once before fresh resolution.
 
 ```sh
 jig review --allow-resolution-network
 ```
 
-Bun can contact dependency-selected destinations before Jig validates the
-resolved graph, including host-reachable private and loopback services.
+Bun can contact dependency-selected public, private-network, and loopback
+services before Jig validates the resolved graph.
 Declining execution or failing resolution cannot undo those requests. The flag
 does not filter destinations or authorize network access during Runs. `--yes`
 approves execution only.
-
-`--yes` does not grant resolution permission.
 
 External dependencies must use the supported default registry.
 Declared local workspaces use the [workspace path below](#local-workspace-packages).
@@ -94,13 +92,19 @@ Git, file, tarball, and custom-registry dependencies remain unsupported. Known u
 declarations fail before resolution. Transitive declarations may fail after
 requests.
 
-Jig identifies each Flow before resolution.
+Progress identifies each package as Jig prepares it, including the project manifest for dependency selectors.
 
 Jig retains generated locks and prepared packages privately. Review does not
 write `bun.lock` or `node_modules` into your Flow. Separate machines resolving
 unlocked source may select different versions. `jig.lock` identifies source.
 
 It is not the generated dependency lock.
+
+Later reviews can reuse the project's approved dependencies for local Flows
+and declared npm Flow targets. When installer inputs and preparation support
+still match, review uses the approved dependency bytes and any generated lock.
+Code, prompt, and Binding edits still go through ordinary review. A new
+unlocked preparation needs explicit resolution permission.
 
 ## Lock formats
 
@@ -142,7 +146,7 @@ JIG_DEPENDENCY_HTTPS_PROXY="$HTTPS_PROXY" jig review
 The setting applies to HTTPS requests from the dependency installer during review.
 The installer still uses the default registry, verifies TLS and lock integrity, and disables scripts.
 With a supplied valid lock, preparation can fetch the locked bytes through the proxy.
-Resolving a missing lock still needs `--allow-resolution-network`.
+When standalone review resolves a missing lock, it still needs `--allow-resolution-network`.
 
 Keep proxy credentials in the operator's environment.
 Jig leaves them out of project files, review diagnostics, and Flow environments.
@@ -271,10 +275,8 @@ Jig does not retain their host paths as project configuration or authority.
 
 Review captures declared workspace inputs and selected local sources. Existing
 approvals keep their original bytes. Review again after code, dependency, or
-patch changes. Preparation may reuse that project's approved dependencies when
-installer inputs and preparation support still match.
-
-It is never shared between Jig projects.
+patch changes. Each Jig project uses its own approvals, even when projects
+share a Bun workspace.
 
 Ensure exported files exist before review. Missing members or outputs fail without
 registry fallback. Members need unique names and safe relative paths. Root

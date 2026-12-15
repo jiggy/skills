@@ -218,22 +218,16 @@ A Flow is a direct Run target only when it:
 
 Direct eligibility is structural. Host execution support is planned
 separately, so an eligible target can still be unavailable on this host.
-SDK planning represents a recognized ACP prerequisite refusal as selected-target
-unavailability and propagates it through the exact selected Flow routes, including
-mixed implementations whose particular input might avoid the Agent branch.
-Unrelated targets retain their own readiness. CLI `jig review` nevertheless
-refuses the complete review on any observed typed selected ACP prerequisite,
-before apply or otherwise unchanged success; it does not approve the ready
-subset. This CLI policy leaves SDK per-target plan/apply semantics intact and
-does not broaden refusal to unrelated feature qualification failures.
-There is no alternate-client fallback.
-Refusal retains a closed client/slot cause bound to the captured request and
-policy, or an exact selected dependency cause bound to that child's retained
-refusal. Admission validates this evidence and cannot admit a ready parent of an
-unavailable child. Arbitrary errors, interrupted qualification, integrity faults
-and unconfirmed cleanup fail planning rather than becoming optional availability.
-Installing a missing client does not change a retained unavailable target; a new
-exact review must qualify and approve it.
+CLI review and SDK planning mark a target unavailable when a selected ACP prerequisite fails.
+Unavailability follows every exact selected Flow route.
+This includes mixed routes where particular inputs might avoid the Agent branch.
+Independent ready targets remain usable after ordinary approval of the complete generation.
+
+Jig retains closed causes for each observed refused ACP slot and each affected dependency edge.
+The evidence binds the causes to the exact request, policies, and retained child refusals.
+Admission verifies this evidence and rejects a ready parent of an unavailable child.
+Interrupted qualification, integrity faults, arbitrary errors, and unconfirmed cleanup fail planning.
+Jig never selects an alternate client automatically.
 
 An unsatisfied requirement, including an incompatible ordinary default, removes
 the automatic direct target; the package can still be configured through a
@@ -276,24 +270,24 @@ same source and integrity policy to either format. Supplied bytes remain
 unchanged; Jig never converts a lock. Other formats are unavailable with
 `PACKAGE_BUN_LOCK_VERSION_UNSUPPORTED`.
 
-For a package with runtime dependencies but no authored lock, the operator may
-pass `jig review --allow-resolution-network`. Without it, planning returns
-`PACKAGE_BUN_RESOLUTION_PERMISSION_REQUIRED` at the affected manifest before
-resolving that package. `--yes` grants final revision admission, not resolution networking or new resource delegations.
-The flag is local to the current review, not a project value, portable lock
-field, or retained permission. It grants no Run authority by itself.
+Before the first fresh resolution for a missing lock, interactive `jig run` asks once for the whole review.
+Standalone review uses `jig review --allow-resolution-network` and warns once before its first fresh resolution.
+Without that permission, planning returns `PACKAGE_BUN_RESOLUTION_PERMISSION_REQUIRED` at the affected manifest.
+Resolution permission covers all packages in the current review and grants no Run authority.
+`--yes` alone only permits final revision admission.
 
-Before each new resolution, the CLI displays the escaped package path and
-warns that Bun may contact dependency-selected public, private-network, or
-loopback services reachable from the host before graph validation. Such
-requests cannot be undone by failure or declined approval. The flag is not a
-network destination filter. Jig first rejects known unsupported root sources;
-standalone missing-lock manifests with workspaces, patches, overrides, or resolutions
-are unsupported. It then uses the fixed Bun's lockfile-only resolution,
-validates the generated graph against the same source/integrity policy, and
-only then performs a frozen install. Unsupported transitive sources can
-therefore fail after permitted network activity, not become executable through
-the flag. Resolution and installation share the existing preparation limits.
+The notice explains that Bun may contact dependency-selected public, private-network,
+or loopback services reachable from the host before graph validation.
+Failure or declined approval cannot undo those requests. The permission does not filter destinations.
+Progress identifies each fresh resolution by its escaped package path or project dependency manifest.
+Reused preparations require no resolution permission and make no installer requests.
+
+Jig first rejects known unsupported root sources.
+Standalone missing-lock manifests with workspaces, patches, overrides, or resolutions are unsupported.
+Jig uses the fixed Bun's lockfile-only resolution and validates the generated graph against the same source and integrity policy.
+It performs a frozen install only after validation.
+Jig can reject unsupported transitive sources after permitted network activity.
+Resolution and installation share the existing preparation limits.
 
 Preparation uses fixed loader support, `/dev/null` as Bun configuration, the pinned runtime, and the explicit default npm registry.
 Jig ignores ambient installer variables and env files.
@@ -446,21 +440,27 @@ patches inside the existing contained, script-disabled installation; Jig does
 not implement a patch engine or rewrite manifests. Patch bytes remain part of
 the retained execution artifact and are verified unchanged after preparation.
 
-Workspace members use the root lock; member locks and member-level patch
-declarations, overrides, catalogs, and alternate sources are unsupported.
+Workspace members use the root lock. This profile excludes member locks,
+member-level patches, overrides, catalogs, and alternate sources.
+
 A new review recaptures the workspace. It may reuse this Jig project's approved
 dependencies only when fresh installer inputs and current preparation support
 match retained evidence. Inputs include exact root manifest, authored lock and
 patch bytes, all member manifests, target and selected membership, and the
-installed preparation runtime and containment support. Selected local source
-is captured afresh but is not an installer input. Reuse revalidates the admitted
-execution and separate installed-byte artifact, then assembles a new immutable
-execution image from fresh source and those bytes. Added and deleted source
-files are reflected exactly; no live overlay is used. A fresh execution recipe
-and ordinary review still cover source, settings and authority changes. Flow
-identity alone is insufficient. Reuse never crosses Jig project boundaries,
-even within one ancestor workspace, and performs no resolution or installation.
-Missing preparation evidence or changed installer inputs require preparation.
+installed preparation runtime and containment support.
+
+Jig captures selected local source anew. Reuse verifies both the admitted
+execution and the separate installed bytes. Equal source bytes allow reuse of
+the verified execution image.
+Changed source requires a new immutable image with the current source and the
+verified installed bytes.
+
+Review checks effective routes, settings, resources and limits for the complete
+candidate. Targets in one candidate can share one current host mechanism
+observation. Launch makes its own checks. Reuse stays within the approved Jig
+project and performs no resolution or installation.
+When no approved preparation matches, Jig prepares dependencies.
+
 Prepared bytes and normalized layout participate in
 target-change review, exact admission, launch and durable materialization identity.
 The host creates only recorded aliases after copying regular bytes, verifies both
@@ -491,16 +491,16 @@ runtime lookup. A package without runtime dependencies needs no preparation.
 Standalone registry preparations use the same project-local separation:
 exact manifest and authored lock bytes plus preparation support identify the
 installer inputs. Code-only and settings/grant changes do not themselves
-reinstall dependencies. The current source is recaptured and assembled with
-verified installed bytes; the new request and recipe still require ordinary
-admission. For unchanged unlocked inputs, reuse preserves the admitted generated
-lock and resolved bytes, without resolution or a new network permission. It
-does not refresh the selection. Changed installer inputs or preparation support
-require fresh preparation and the flag again when no authored lock exists.
-Declined preparations do not grant reuse. Final publication reacquires both
-execution and dependency artifacts and compare-and-sets the captured policy
-heads. Missing or corrupt admitted bytes fail closed; they are not silently
-fetched again under an otherwise reusable admission.
+reinstall dependencies. When source changes, Jig combines the fresh source with
+verified installed bytes for ordinary review and admission. For unchanged
+unlocked inputs, reuse preserves the admitted generated lock and resolved bytes
+without a new network permission. Changed installer inputs or preparation
+support require fresh preparation. An unlocked preparation requires explicit
+resolution permission again.
+
+Declined preparations do not grant reuse. Final publication verifies both
+execution and dependency artifacts and updates the captured policy heads
+atomically. Missing or corrupt bytes in a matching preparation refuse review.
 
 One review defaults to 16 distinct new dependency preparations.
 `limits.dependencies.maxPreparations` accepts a bounded allowance from 1 through 256.
@@ -701,13 +701,17 @@ package has a Binding; each Binding must still resolve independently. An
 explicit consumer selection must not be vetoed by its unused direct identity.
 
 An `npm:<name>` reference explicitly selects project dependency membership.
-The host captures the project dependency metadata and prepares its locked
-closure through existing Bun controls, then inspects the selected package's
-own FLOW files without executing them. Workspace source selection and registry
-installation keep their existing limits, permissions and source checks.
-No package source, installer alias, mutable manifest, or resource name grants
-execution authority. Review retains the exact effective routes and reachable
-resource policies; Run uses only those admitted bytes.
+The host captures the project dependency metadata and any selected workspace
+source. It prepares the shared dependency closure through the ordinary Bun
+controls or reuses the project's approved preparation under the same checks.
+The same rules apply to locked and explicitly resolved unlocked inputs.
+Jig inspects each selected package's FLOW files without executing them.
+
+The project retains one preparation for all selected npm packages, including
+Markdown providers. It verifies the current prepared output limits and each
+selected package's identity. Review retains the exact effective routes and
+reachable resource policies. Run uses only the bytes and authority that its
+approved target requires.
 
 A selected but incompatible default never falls back to native authority. It
 makes the package's automatic direct target ineligible; an omitted Binding slot
@@ -890,9 +894,7 @@ One planning attempt:
 4. links packages, settings, resolved defaults, exact slots, and the complete
    direct-Flow and Binding target graph, applying an explicit review client
    selection to selected normalized ACP policies when requested;
-5. qualifies the selected graph and effective resource policies; CLI review
-   stops on an observed typed selected ACP prerequisite before avoidable target
-   execution preparation, while SDK planning retains per-target readiness;
+5. qualifies the selected resources and propagates unavailability through affected targets.
 6. selects exact installed-host recipes for ready targets and derives the
    complete portable lock; and
 7. publishes one retained candidate and human-readable review.
@@ -903,18 +905,20 @@ exercise explicitly granted resolution networking before final approval.
 It does not mutate user source or the visible lock, admit execution authority,
 or run package code.
 
-SDK planning retains closed expected ACP prerequisite refusals as per-target
-unavailability, as defined above. Other unsupported recipe failures,
-interrupted qualification, integrity faults and unconfirmed cleanup fail
-planning with no applicable Plan. Missing or invalid native configuration
-supplies its known `PROJECT_ACP_<CLIENT>_<STAGE>` cause, or
-`PROJECT_ACP_UNAVAILABLE` when unclassified. The CLI stops the complete review
-on an observed typed selected ACP prerequisite before apply or otherwise
-unchanged success, independently of report truncation.
+Review checks independent ACP slots after a known setup refusal.
+A check may stop at the first unmet prerequisite within a slot.
+Jig may omit resource checks on targets already unavailable for missing features and discloses that omission.
+A known prerequisite failure uses `PROJECT_ACP_<CLIENT>_<STAGE>`.
 
-It identifies the captured policy selection with verified locations or an
-honest Binding/slot fallback. It does not label a provider's executable Flow
-as the client declaration. Failure preserves the previous complete admission.
+An unclassified client error uses `PROJECT_ACP_UNAVAILABLE` and fails the plan.
+Other unsupported recipe failures also prevent a Plan.
+
+Review identifies the captured policy with a verified location or the Binding and slot.
+It shows the proposed availability before approval and preserves prior admission if approval fails.
+Qualification can reuse verified static installation evidence within one operation.
+The host checks relevant installation paths and bytes under the current verification policy.
+It separately validates each distinct operator configuration and revalidates launch authority.
+
 Failure to prepare dependencies includes `PACKAGE_BUN_PREPARATION_FAILED` and
 its project-relative `package.json` location.
 An invalid preparation proxy reports `PACKAGE_BUN_PROXY_INVALID` at the affected manifest.
@@ -963,10 +967,14 @@ ordinary targets.
 Approval behavior is identical in both views. `--details` is display policy,
 not another admission operation.
 
-The review is not a source-file diff; authors inspect editable source with
-their editor or version-control tools before approval. Its text is bounded and
-escapes project-controlled Unicode so terminal control characters cannot
-alter the consent display.
+The review shows a bounded diff of authored bytes from the two retained captures.
+Details expand the same source diff and policy. Binary and over-limit content has bounded identity evidence where available.
+Review escapes project-controlled Unicode so terminal controls cannot alter the consent display.
+
+Interactive Run checks reviewed source selections, dependency inputs, the lock, and relevant execution evidence before planning.
+This check uses captured source scopes and the approved target graph.
+It neither evaluates declarations nor prepares dependencies.
+On a mismatch or first use, the ordinary planner produces one complete generation for review.
 
 The target change summary describes affected admitted execution targets. A
 target may therefore be marked changed because its selected package identity
@@ -985,14 +993,21 @@ meaning without admitting it.
 An ACP grant with omitted `client` requests the operator's native Agent.
 It may specify `maxTurns` and an exact `reasoningEffort`. A vendor model,
 `authProfile` or `retainSessions` requires an explicit client pin.
-An explicit selection takes precedence over the review default.
+An explicit source pin takes precedence.
 
-After capturing and validating source, Jig links the candidate. If a bound
-ACP resource lacks a client, interactive review asks the operator for
-`codex` or `claude`. A previous approved choice may be suggested,
-but is not silently reused. Declining the prompt leaves approval unchanged.
-Noninteractive review and `--yes` must supply `--agent codex|claude`
-or receive `PROJECT_AGENT_SELECTION_REQUIRED` at the Binding slot.
+After validating source, Jig links the candidate.
+An unpinned ACP resource uses the explicit review operand or the operator's `JIG_AGENT_PREFERENCE`.
+With neither, the terminal prompts for `codex` or `claude`.
+Noninteractive review and `--yes` require one of these explicit settings.
+If both are absent, Jig reports `PROJECT_AGENT_SELECTION_REQUIRED` at the Binding slot.
+Declining the prompt leaves approval unchanged.
+
+The environment variable accepts `codex` or `claude`.
+The operator can export it for later reviews and unset it to revoke the preference.
+Jig displays its use and does not infer a preference from any earlier approval.
+A one-review `--agent` takes precedence over the environment variable.
+Jig reads the preference only when a selected ACP slot needs a client and the review has no explicit operand.
+If the preference is set to any other value, planning reports `PROJECT_AGENT_PREFERENCE_INVALID` at that slot.
 
 The choice binds only existing unpinned ACP grant routes. Optional recovery
 slots without a binding remain unbound and gain no authority. Explicitly
@@ -1025,16 +1040,16 @@ nor model execution by itself.
   routes for direct Flows;
 - Binding package choices, settings, and effective slots;
 - resolved effective slot grant policies;
-- optional `agentOverride` recording an explicit review-client selection; and
+- optional `agentOverride` recording an operator choice used in this review.
 - reviewed attachment source paths, tree digests and file manifests.
 
 Lock slot values are closed target identities: `{ "kind": "flow", "path":
 "flows/research" }` or `{ "kind": "binding", "id": "critic" }`,
 or resolved grants `{ "kind": "grant", "policy": { ... }, "name": "optional-name" }`. The lock
 retains the selected Binding's configuration in its own Binding entry. Optional
-top-level `agentOverride` is reviewed origin, not a default for later reviews;
-the strict lock decoder requires at least one selected ACP slot and agreement
-of every selected ACP slot with that client.
+top-level `agentOverride` records the reviewed choice.
+The strict lock decoder requires at least one effective ACP policy to match it.
+Other pins may use different clients. Later reviews obtain their choice from the operator.
 
 Only a package with `directRun: true` may contain `slots`. This optional map
 is present only when nonempty and contains only Flow or Binding identities
@@ -1044,11 +1059,10 @@ The authoring `defaultProviders` map is not a runtime lock field. Exact interfac
 matching, direct-target eligibility and the full bounded graph are validated
 with the retained packages, not inferred from lock shape alone.
 
-Entrypoint file arguments are project-relative invocation defaults. Their current
-bytes are captured for each Run; they are not review-pinned Binding resources.
-The CLI resolves the approved defaults before host acquisition and reexecution,
-and refuses submission if approval changed after selection. No source evaluation
-or fallback target is permitted during this selection.
+Entrypoint file arguments are project-relative invocation defaults.
+Jig captures those files for each Run. Binding resources remain review-pinned.
+The CLI resolves the defaults from the pinned approval and refuses submission if that approval changed.
+Invocation selection evaluates no declarations and chooses no fallback target.
 
 The lock contains no absolute runtime path, runtime version guess, host closure, sandbox
 detail, process identity, coordinator epoch, or local approval.
@@ -1065,9 +1079,10 @@ Applying a reviewed Plan:
 3. writes the exact proposed `jig.lock` durably; and
 4. advances local admission in one compare-and-set transaction.
 
-Apply never rereads or reevaluates visible source. If source has since changed,
-that edit remains a later proposal; it cannot mutate the retained Plan. If the
-Plan's base admission has changed, apply returns stale and grants nothing.
+Applying a standalone review uses its retained proposal.
+Interactive review and Run additionally recheck source before recording approval.
+A source mismatch at that check or a conflicting approval stops the command before launch.
+Neither path reevaluates source during apply. Edits cannot mutate the retained Plan.
 
 Lock publication precedes admission. A crash between the two leaves a visible
 but inert lock and the old complete admission. Replaying the same retained Plan
@@ -1124,6 +1139,9 @@ exact Flow or Binding target captured in the same admitted generation. The call
 carries one JSON/0 input and returns that child's complete JSON/0 Run result;
 there is no argument or response channel for target selection, settings,
 attachments, or host authority.
+
+Jig validates child inputs and successful results against the same captured
+invocation contract when the package declares one.
 
 Each child starts in a fresh Run/0 context with its own scratch directory,
 the selected target's own settings and slots, and only explicitly mapped attachments.
@@ -1625,17 +1643,14 @@ The direct-alpha project implementation must prove at least:
     receive no defaults. Review retains effective direct-Flow and Binding
     routes, rejects invalid or over-deep graphs, and source edits cannot
     change an admitted Run's implementation or authority.
-19. CLI review refuses every observed typed selected ACP prerequisite before apply
-    or unchanged success, even with ready code targets, `--yes`, redirected output
-    or a saturated issue report. It retains prior complete approval and SDK
-    per-target readiness, starts no Flow/model call, and never rewrites ACP source.
-20. Explicit review client selection changes only `client` in all selected normalized
-    ACP policies before qualification; source, other fields and authority checks
-    remain intact. Candidate/capture identity, lock, recipes and inspection agree
-    on effective policy and retained origin. Pinned cross-client models,
-    incompatible retention and zero selected ACP policies refuse atomically.
-    A same-client choice qualifies; later bare review uses source again, and a
-    failed later review retains the earlier code and client together.
+19. CLI review and SDK planning retain one complete generation with independent ready targets.
+    Each observed ACP slot refusal and each affected dependency edge remain visible.
+    Automated approval enforces the same authority requirements.
+    An interrupted check, integrity fault or uncertain cleanup prevents approval.
+20. Explicit one-review client selection takes precedence over the operator's revocable preference for unpinned ACP policies.
+    Source pins and optional unbound slots remain intact.
+    Candidate identity, lock, recipes, and inspection agree on effective policy.
+    A failed later review preserves the earlier code and client together.
 21. Explicit mounted workspace roots preserve declared membership and bounded
     capture. Unselected crossings, unsupported interior mounts, links and root
     substitution refuse with safe diagnostics. Capture and freshness use the
